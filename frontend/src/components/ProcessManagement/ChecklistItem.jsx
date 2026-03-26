@@ -1,19 +1,22 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import ConditionalField from './ConditionalField';
+import SubQuestionsRenderer from './SubQuestionsRenderer';
 
 /**
- * Single checklist item with expand/collapse, yes/no answer, conditional fields, notes.
+ * Single checklist item — accordion controlled by parent via expanded/onToggle.
  * Props:
- *   item: checklist item object from API
- *   answer: { main, notes, conditional } or undefined
- *   onAnswerChange: (itemId, newAnswer) => void (debounced auto-save by parent)
+ *   item         : checklist item from API
+ *   answer       : { main, conditional } or {}
+ *   onAnswerChange: (itemId, newAnswer) => void
+ *   expanded     : boolean (controlled by parent)
+ *   onToggle     : () => void (header click)
+ *   onAnswered   : (itemId) => void (called after Y/N selection to advance to next)
  */
-const ChecklistItem = ({ item, answer = {}, onAnswerChange }) => {
-  const [expanded, setExpanded] = useState(false);
+const ChecklistItem = ({ item, answer = {}, onAnswerChange, expanded, onToggle, onAnswered }) => {
   const [localAnswer, setLocalAnswer] = useState(answer);
   const saveTimer = useRef(null);
+  const advanceTimer = useRef(null);
 
-  // Sync if parent answer changes (e.g. initial load)
   useEffect(() => {
     setLocalAnswer(answer);
   }, [answer]);
@@ -29,13 +32,9 @@ const ChecklistItem = ({ item, answer = {}, onAnswerChange }) => {
     const updated = { ...localAnswer, main: val };
     setLocalAnswer(updated);
     triggerSave(updated);
-    if (!expanded) setExpanded(true);
-  };
-
-  const handleNotes = (val) => {
-    const updated = { ...localAnswer, notes: val };
-    setLocalAnswer(updated);
-    triggerSave(updated);
+    // Auto-advance: brief delay so color change is visible
+    if (advanceTimer.current) clearTimeout(advanceTimer.current);
+    advanceTimer.current = setTimeout(() => onAnswered(item.id), 300);
   };
 
   const handleConditional = (fieldId, val) => {
@@ -50,12 +49,22 @@ const ChecklistItem = ({ item, answer = {}, onAnswerChange }) => {
   const mainVal = localAnswer?.main;
   const isAnswered = mainVal === 'yes' || mainVal === 'no';
   const isRequiredUnanswered = item.is_required && !isAnswered;
+  const noIsPositive = item.no_is_positive === true;
 
-  // Border color
+  // Border color: for no_is_positive items (e.g. C01_02), "no" = green, "yes" = orange
   let borderLeftColor = '#e8eaf0';
-  if (mainVal === 'yes') borderLeftColor = '#27AE60';
-  else if (mainVal === 'no') borderLeftColor = '#E74C3C';
-  else if (isRequiredUnanswered) borderLeftColor = '#F39C12';
+  if (noIsPositive) {
+    if (mainVal === 'no') borderLeftColor = '#27AE60';
+    else if (mainVal === 'yes') borderLeftColor = '#F39C12';
+    else if (isRequiredUnanswered) borderLeftColor = '#F39C12';
+  } else {
+    if (mainVal === 'yes') borderLeftColor = '#27AE60';
+    else if (mainVal === 'no') borderLeftColor = '#E74C3C';
+    else if (isRequiredUnanswered) borderLeftColor = '#F39C12';
+  }
+
+  const hasWhenYesContent = (item.when_yes && item.when_yes.length > 0) || item.when_yes_message;
+  const hasSubQuestions = item.sub_questions && item.sub_questions.length > 0;
 
   return (
     <div style={{
@@ -67,7 +76,7 @@ const ChecklistItem = ({ item, answer = {}, onAnswerChange }) => {
     }}>
       {/* Header */}
       <div
-        onClick={() => setExpanded(prev => !prev)}
+        onClick={onToggle}
         style={{
           padding: '10px 14px',
           cursor: 'pointer',
@@ -110,10 +119,12 @@ const ChecklistItem = ({ item, answer = {}, onAnswerChange }) => {
           )}
         </div>
 
-        {/* Answer status */}
+        {/* Answer status badge */}
         <div style={{ flexShrink: 0 }}>
-          {mainVal === 'yes' && <span className="badge badge-green">Y</span>}
-          {mainVal === 'no' && <span className="badge badge-red">N</span>}
+          {isAnswered && !noIsPositive && mainVal === 'yes' && <span className="badge badge-green">Y</span>}
+          {isAnswered && !noIsPositive && mainVal === 'no' && <span className="badge badge-red">N</span>}
+          {isAnswered && noIsPositive && mainVal === 'no' && <span className="badge badge-green">N</span>}
+          {isAnswered && noIsPositive && mainVal === 'yes' && <span className="badge badge-yellow">Y</span>}
           {!mainVal && isRequiredUnanswered && <span className="badge badge-yellow">필수</span>}
         </div>
 
@@ -131,6 +142,15 @@ const ChecklistItem = ({ item, answer = {}, onAnswerChange }) => {
             {item.question}
           </div>
 
+          {/* Sub-questions (always visible when expanded, before Y/N) */}
+          {hasSubQuestions && (
+            <SubQuestionsRenderer
+              subQuestions={item.sub_questions}
+              conditional={localAnswer?.conditional || {}}
+              onChange={handleConditional}
+            />
+          )}
+
           {/* Y/N Buttons */}
           <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
             <button
@@ -140,8 +160,8 @@ const ChecklistItem = ({ item, answer = {}, onAnswerChange }) => {
                 padding: '8px',
                 borderRadius: 6,
                 border: '1px solid',
-                borderColor: mainVal === 'yes' ? '#27AE60' : '#ddd',
-                background: mainVal === 'yes' ? '#27AE60' : 'white',
+                borderColor: mainVal === 'yes' ? (noIsPositive ? '#F39C12' : '#27AE60') : '#ddd',
+                background: mainVal === 'yes' ? (noIsPositive ? '#F39C12' : '#27AE60') : 'white',
                 color: mainVal === 'yes' ? 'white' : '#555',
                 fontWeight: 600,
                 fontSize: 13,
@@ -157,23 +177,39 @@ const ChecklistItem = ({ item, answer = {}, onAnswerChange }) => {
                 padding: '8px',
                 borderRadius: 6,
                 border: '1px solid',
-                borderColor: mainVal === 'no' ? '#E74C3C' : '#ddd',
-                background: mainVal === 'no' ? '#E74C3C' : 'white',
+                borderColor: mainVal === 'no' ? (noIsPositive ? '#27AE60' : '#E74C3C') : '#ddd',
+                background: mainVal === 'no' ? (noIsPositive ? '#27AE60' : '#E74C3C') : 'white',
                 color: mainVal === 'no' ? 'white' : '#555',
                 fontWeight: 600,
                 fontSize: 13,
                 cursor: 'pointer',
               }}
             >
-              ❌ 아니오 (N)
+              {noIsPositive ? '✅' : '❌'} 아니오 (N)
             </button>
           </div>
 
-          {/* Conditional fields (when_yes) */}
-          {mainVal === 'yes' && item.when_yes && item.when_yes.length > 0 && (
+          {/* when_yes_message (informational, no input) */}
+          {mainVal === 'yes' && item.when_yes_message && (
+            <div style={{
+              background: '#f8fffe',
+              border: '1px solid #d4edda',
+              borderRadius: 6,
+              padding: 10,
+              marginBottom: 10,
+              fontSize: 12,
+              color: '#27AE60',
+              lineHeight: 1.5,
+            }}>
+              ℹ️ {item.when_yes_message}
+            </div>
+          )}
+
+          {/* Conditional fields (when_yes with input fields) */}
+          {mainVal === 'yes' && hasWhenYesContent && item.when_yes && item.when_yes.length > 0 && (
             <div style={{ background: '#f8fffe', border: '1px solid #d4edda', borderRadius: 6, padding: 12, marginBottom: 10 }}>
               <div style={{ fontSize: 11, fontWeight: 700, color: '#27AE60', marginBottom: 8 }}>
-                ▸ 추가 정보 입력 (선택/필수)
+                ▸ 추가 정보 입력
               </div>
               {item.when_yes.map(field => (
                 <ConditionalField
@@ -186,35 +222,21 @@ const ChecklistItem = ({ item, answer = {}, onAnswerChange }) => {
             </div>
           )}
 
-          {/* Warning (when_no) */}
+          {/* when_no message */}
           {mainVal === 'no' && item.when_no && (
-            <div style={{ background: '#fff8f0', border: '1px solid #ffd699', borderRadius: 6, padding: 10, marginBottom: 10, fontSize: 12, color: '#856404' }}>
-              ⚠️ {item.when_no}
+            <div style={{
+              background: noIsPositive ? '#f8fffe' : '#fff8f0',
+              border: `1px solid ${noIsPositive ? '#d4edda' : '#ffd699'}`,
+              borderRadius: 6,
+              padding: 10,
+              marginBottom: 10,
+              fontSize: 12,
+              color: noIsPositive ? '#27AE60' : '#856404',
+              lineHeight: 1.5,
+            }}>
+              {noIsPositive ? 'ℹ️' : '⚠️'} {item.when_no}
             </div>
           )}
-
-          {/* Notes */}
-          <div>
-            <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#999', marginBottom: 4 }}>
-              메모 (선택)
-            </label>
-            <textarea
-              value={localAnswer?.notes || ''}
-              onChange={e => handleNotes(e.target.value)}
-              rows={2}
-              placeholder="비고 또는 메모를 입력하세요..."
-              style={{
-                width: '100%',
-                border: '1px solid #eee',
-                borderRadius: 4,
-                padding: '6px 8px',
-                fontSize: 12,
-                fontFamily: 'inherit',
-                resize: 'vertical',
-                outline: 'none',
-              }}
-            />
-          </div>
         </div>
       )}
     </div>

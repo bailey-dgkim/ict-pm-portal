@@ -1,6 +1,6 @@
 """
 ICT PM 업무 프로세스 체크리스트 데이터.
-7개 카테고리, 75개 항목.
+7개 카테고리, 74개 항목.
 """
 
 CATEGORY_INFO = {
@@ -14,142 +14,213 @@ CATEGORY_INFO = {
 }
 
 CHECKLIST_ITEMS = [
-    # ── 착수전 (13개) ─────────────────────────────────────────────────────────
+    # ── 착수전 (12개) ─────────────────────────────────────────────────────────
     {
         "id": "C01_01", "category": "착수전", "order": 1,
-        "title": "ICT 개발요청서 검토",
-        "question": "ICT 개발요청서를 검토 및 현업 협의를 완료했는가?",
+        "title": "개발지원요청서 검토",
+        "question": "개발지원요청서를 검토하였습니까?",
         "is_required": True, "tool": "두레이", "owner": "PM", "collaborator": "현업",
         "when_yes": [
             {"id": "request_doc_link", "label": "개발요청서 링크/첨부", "type": "url", "required": False},
             {"id": "review_date", "label": "검토 완료일", "type": "date", "required": False},
         ],
-        "when_no": "개발요청서 검토 없이 프로젝트를 진행하면 범위 혼선이 발생할 수 있습니다.",
+        "when_no": "ICT 자체 발굴 프로젝트입니다.",
     },
     {
         "id": "C01_02", "category": "착수전", "order": 2,
-        "title": "현업 요구사항 파악",
-        "question": "현업 담당자와 미팅하여 요구사항을 파악했는가?",
-        "is_required": True, "tool": "두레이", "owner": "PM", "collaborator": "현업",
-        "when_yes": [
-            {"id": "meeting_date", "label": "미팅 일자", "type": "date", "required": False},
-            {"id": "attendees", "label": "참석자", "type": "text", "required": False},
-        ],
-        "when_no": "현업 요구사항 파악 없이 진행 시 재작업 위험이 높습니다.",
+        "title": "국가 핵심 기술 여부 판단",
+        "question": "해당 프로젝트가 국가 핵심 기술에 해당합니까?",
+        "is_required": True, "tool": "", "owner": "PM", "collaborator": "",
+        "when_yes": None,
+        "when_yes_message": "외부에 데이터 저장 불가하며 인프라 검토시 반영 필요합니다. 필요할 경우 국가 핵심기술 사내 심의 위원회 심의에 상정해야 합니다.",
+        "when_no": "해당사항이 없습니다.",
+        "no_is_positive": True,
     },
     {
         "id": "C01_03", "category": "착수전", "order": 3,
-        "title": "유사 시스템 및 선행 사례 검토",
-        "question": "유사 시스템 또는 선행 프로젝트 사례를 검토했는가?",
-        "is_required": False, "tool": "두레이", "owner": "PM", "collaborator": "",
+        "title": "선별위원회 방향성 보고",
+        "question": "선별위원회 방향성 보고를 완료하였습니까?",
+        "is_required": True, "tool": "", "owner": "PM", "collaborator": "",
         "when_yes": [
-            {"id": "reference_system", "label": "참조 시스템명", "type": "text", "required": False},
+            {
+                "id": "dev_direction", "label": "개발 방향성", "type": "select",
+                "options": ["ICT 내재화 개발", "오토에버 내재화 개발", "전략적 협력사 개발", "협력사 개발 (구매심의)"],
+                "option_descriptions": {
+                    "ICT 내재화 개발": "ICT 에서 PM을 수행하고, ICT 개발 조직에서 개발을 담당합니다.",
+                    "오토에버 내재화 개발": "ICT에서 PM을 수행하고, HAE 에서 DM(Development Manager) 을 수행하고, HAE 개발 조직에서 개발을 담당합니다.",
+                    "전략적 협력사 개발": "ICT에서 PM을 수행하고, HAE 에서 DM(Development Manager) 을 수행하고, 전략적 협력사에서 개발을 담당합니다.",
+                    "협력사 개발 (구매심의)": "ICT에서 PM을 수행하고, HAE 에서 DM(Development Manager) 을 수행하고, 구매심의에서 선정된 협력사에서 개발을 담당합니다.",
+                },
+                "required": True,
+            },
         ],
         "when_no": None,
     },
     {
         "id": "C01_04", "category": "착수전", "order": 4,
-        "title": "예산 확인",
-        "question": "프로젝트 예산이 확정되었는가?",
-        "is_required": True, "tool": "내부시스템", "owner": "PM", "collaborator": "재무팀",
-        "when_yes": [
-            {"id": "budget_amount", "label": "확정 예산", "type": "text", "required": False},
-            {"id": "budget_approval_date", "label": "예산 승인일", "type": "date", "required": False},
-        ],
-        "when_no": "예산 미확정 시 프로젝트 착수가 불가할 수 있습니다.",
+        "title": "현업 요구사항 파악",
+        "question": "현업이 개발 요건을 충분히 파악하였는가?",
+        "is_required": True, "tool": "두레이", "owner": "PM", "collaborator": "현업",
+        "when_yes": None,
+        "when_yes_message": "추진계획 수립",
+        "when_no": "추진계획 수립을 위한 사전기획 수행",
     },
     {
         "id": "C01_05", "category": "착수전", "order": 5,
-        "title": "개발 방식 결정",
-        "question": "개발 방식(내부 개발/외주/패키지)을 결정했는가?",
-        "is_required": True, "tool": "", "owner": "PM", "collaborator": "팀장",
-        "when_yes": [
-            {"id": "dev_type", "label": "개발 방식", "type": "select",
-             "options": ["내부 개발", "외주 개발", "패키지 도입", "하이브리드"], "required": True},
-        ],
-        "when_no": None,
+        "title": "ICT 프로젝트 Progress 작성",
+        "question": "ICT Progress 컨플루언스 페이지 생성 및 작성을 했는가?",
+        "is_required": True, "tool": "Confluence", "owner": "PM", "collaborator": "",
+        "when_yes": None,
+        "when_yes_message": "앞으로도 진행상황 수시 업로드 바랍니다.",
+        "when_no": "반드시 생성이 필요 합니다.",
     },
     {
         "id": "C01_06", "category": "착수전", "order": 6,
-        "title": "외주 업체 선정 (외주 시)",
-        "question": "외주 개발인 경우 업체 선정 절차를 완료했는가?",
-        "is_required": False, "tool": "내부시스템", "owner": "PM", "collaborator": "구매팀",
-        "when_yes": [
-            {"id": "vendor_name", "label": "선정 업체명", "type": "text", "required": False},
-            {"id": "contract_date", "label": "계약 체결일", "type": "date", "required": False},
+        "title": "아키텍처 리뷰 준비",
+        "question": "아키텍처 리뷰 준비를 완료하였습니까?",
+        "is_required": True, "tool": "", "owner": "PM", "collaborator": "인프라팀",
+        "sub_questions": [
+            {
+                "id": "existing_system",
+                "question": "기존 시스템이 존재합니까?",
+                "type": "yes_no",
+                "when_yes_items": [
+                    {"id": "svc_arch_understood", "label": "현 시스템의 서비스 아키텍처 구조를 파악하고 있습니까?", "type": "yes_no"},
+                    {"id": "logic_arch_understood", "label": "현 시스템의 논리 아키텍처 구조를 파악하고 있습니까?", "type": "yes_no"},
+                    {"id": "actor_understood", "label": "현 시스템의 액터가 누구인지 파악하고 있습니까?", "type": "yes_no"},
+                    {"id": "usecase_written", "label": "현 시스템의 유스케이스를 작성할 수 있습니까?", "type": "yes_no"},
+                ],
+            },
+            {
+                "id": "new_arch_prepared",
+                "question": "다음 아키텍처를 준비했습니까?",
+                "type": "checklist",
+                "items": [
+                    {"id": "svc_arch", "label": "서비스 아키텍처"},
+                    {"id": "logic_arch", "label": "논리 아키텍처 (3-Tier)"},
+                    {"id": "actor", "label": "액터"},
+                    {"id": "usecase", "label": "유스케이스"},
+                ],
+            },
         ],
-        "when_no": "내부 개발이면 해당 없음으로 처리 가능합니다.",
+        "when_yes": None,
+        "when_no": None,
     },
     {
         "id": "C01_07", "category": "착수전", "order": 7,
-        "title": "개발 일정 수립",
-        "question": "전체 개발 일정(마일스톤 포함)을 수립했는가?",
-        "is_required": True, "tool": "두레이", "owner": "PM", "collaborator": "",
-        "when_yes": [
-            {"id": "schedule_link", "label": "일정 문서 링크", "type": "url", "required": False},
+        "title": "아키텍처 사전 검토",
+        "question": "아키텍처 사전 검토를 완료하였습니까?",
+        "is_required": True, "tool": "", "owner": "PM", "collaborator": "인프라팀",
+        "sub_questions": [
+            {
+                "id": "template_completed",
+                "question": "템플릿 작성을 완료하고 인프라 담당자의 피드백을 받았습니까?",
+                "type": "yes_no",
+                "when_yes_items": [
+                    {
+                        "id": "gmdm_registered",
+                        "question": "GMDM 등록을 완료하였습니까?",
+                        "type": "yes_no",
+                        "when_yes_items": [
+                            {
+                                "id": "auth_review_completed",
+                                "question": "인증/인가 검토요청을 완료하고 인프라 담당자의 피드백을 받았습니까?",
+                                "type": "yes_no",
+                            },
+                        ],
+                    },
+                ],
+            },
         ],
-        "when_no": "일정 수립 없이는 진행 현황 관리가 불가합니다.",
+        "when_yes": None,
+        "when_no": None,
     },
     {
         "id": "C01_08", "category": "착수전", "order": 8,
-        "title": "ICT 내부 결재",
-        "question": "ICT 내부 결재(개발 승인)를 완료했는가?",
-        "is_required": True, "tool": "내부결재시스템", "owner": "PM", "collaborator": "팀장/센터장",
-        "when_yes": [
-            {"id": "approval_date", "label": "결재 완료일", "type": "date", "required": False},
-            {"id": "approval_doc_no", "label": "결재 문서번호", "type": "text", "required": False},
-        ],
-        "when_no": "내부 결재 없이 프로젝트를 착수하면 승인 이슈가 발생합니다.",
+        "title": "hmg 시리즈 적용 검토",
+        "question": "아키텍처 사전 검토 내용에 따라 hmg 시리즈 적용을 검토했습니까?",
+        "is_required": True, "tool": "", "owner": "PM", "collaborator": "",
+        "when_yes": None,
+        "when_no": None,
     },
     {
         "id": "C01_09", "category": "착수전", "order": 9,
-        "title": "현업 결재",
-        "question": "현업 결재(개발 요청 공식 승인)를 완료했는가?",
-        "is_required": True, "tool": "내부결재시스템", "owner": "PM", "collaborator": "현업 팀장",
-        "when_yes": [
-            {"id": "business_approval_date", "label": "현업 결재 완료일", "type": "date", "required": False},
-        ],
-        "when_no": "현업 결재가 없으면 요구사항 변경 시 책임 소재가 불명확해집니다.",
+        "title": "ICT 주관 아키텍처 리뷰",
+        "question": "프로젝트를 아키텍처 리뷰에 상정하여 피드백을 받았습니까?",
+        "is_required": True, "tool": "", "owner": "PM", "collaborator": "인프라팀",
+        "when_yes": None,
+        "when_no": None,
     },
     {
         "id": "C01_10", "category": "착수전", "order": 10,
-        "title": "보안 검토 요청",
-        "question": "보안팀에 보안 검토를 요청했는가?",
-        "is_required": False, "tool": "내부시스템", "owner": "PM", "collaborator": "보안팀",
-        "when_yes": [
-            {"id": "security_review_date", "label": "보안 검토 요청일", "type": "date", "required": False},
+        "title": "개발규모 산정",
+        "question": "개발규모 산정을 완료했습니까?",
+        "is_required": True, "tool": "", "owner": "PM", "collaborator": "",
+        "actions": [
+            {"id": "goto_size_estimation", "label": "개발규모 산정하러 바로가기", "type": "button", "url": None},
         ],
+        "when_yes": None,
         "when_no": None,
     },
     {
         "id": "C01_11", "category": "착수전", "order": 11,
-        "title": "인프라 요구사항 협의",
-        "question": "인프라팀과 서버/네트워크 요구사항을 협의했는가?",
-        "is_required": False, "tool": "두레이", "owner": "PM", "collaborator": "인프라팀",
-        "when_yes": [
-            {"id": "infra_requirements", "label": "인프라 요구사항 내용", "type": "text", "required": False},
+        "title": "추진계획서 작성",
+        "question": "아래 내용을 포함하여 추진계획서를 수립하였습니까?",
+        "is_required": True, "tool": "", "owner": "PM", "collaborator": "팀장",
+        "sub_questions": [
+            {
+                "id": "org_approval",
+                "question": "상위 조직장에게 보고하여 프로젝트 승인을 받았습니까?",
+                "type": "yes_no",
+            },
         ],
+        "when_yes": None,
         "when_no": None,
     },
     {
         "id": "C01_12", "category": "착수전", "order": 12,
-        "title": "데이터 요구사항 파악",
-        "question": "데이터 마이그레이션 또는 연계 요구사항을 파악했는가?",
-        "is_required": False, "tool": "두레이", "owner": "PM", "collaborator": "DBA",
+        "title": "ICT 투자심의",
+        "question": "아래 조건에 따라 ICT 투자심의 대상에 포함되시나요?",
+        "is_required": True, "tool": "", "owner": "PM", "collaborator": "총괄팀",
+        "investment_review_checklist": {
+            "심의_대상": [
+                {"id": "ir_budget_over_10", "label": "총 투자금액이 10억 이상입니까?"},
+                {"id": "ir_new_system", "label": "신규 시스템 구축 또는 전면 개편 건입니까?"},
+                {"id": "ir_mid_long_term", "label": "중장기 정보화 추진 과제 프로젝트입니까?"},
+                {"id": "ir_std_exception", "label": "표준화 예외 적용 항목이 포함된 프로젝트입니까?"},
+                {"id": "ir_selection_committee", "label": "선별위원회 검토 결과 ICT 투자심의 상정이 필요한 프로젝트입니까?"},
+                {"id": "ir_new_tech", "label": "최초 ICT 신기술 적용 투자입니까?"},
+                {"id": "ir_global_ict", "label": "전사 투자심의 상정 해외법인 ICT 투자 건입니까?"},
+            ],
+            "서면심의_대상": [
+                {"id": "iw_std_product", "label": "표준화 제품(HW/SW), 단독제품으로 단순 구매 및 EA계약 투자입니까?"},
+                {"id": "iw_global_std", "label": "전사심의 대상 표준화/단독제품 HW/SW 단순 구매 건입니까?"},
+                {"id": "iw_one_time", "label": "전사심의 미대상 건 중 일시적 투자 건입니까?"},
+                {"id": "iw_global_ict_standalone", "label": "전사심의 상정 예정 해외법인 ICT영역 단독투자입니까?"},
+                {"id": "iw_std_platform", "label": "표준플랫폼 수평전개, 단계별 적용, 전략적 의사결정에 따른 필수 투자로 이슈가 없는 경우입니까?"},
+                {"id": "iw_urgent", "label": "프로젝트 추진 일정에 따른 긴급 투자 건 (ICT지원실장 의사결정)입니까?"},
+            ],
+            "심의_미대상": [
+                {"id": "ie_corp_approved", "label": "사업부서 투자 중 ICT투자 포함하여 전사심의 승인 건입니까?"},
+                {"id": "ie_pi_related", "label": "PI관련 투자, 신차투입, 공장신증설 등에 해당합니까?"},
+                {"id": "ie_simple_repeat", "label": "전사심의 미대상 건으로 단순 반복 투자입니까?"},
+                {"id": "ie_ea_contract", "label": "전사사용 S/W의 반복되는 EA계약 관련 투자입니까? (MS, 티베로, SAP S/W 등)"},
+                {"id": "ie_mes_infra", "label": "MES/인프라 영역 통합 품의 투자입니까? (노후장비 교체, 단말추가, 단순 공사 등)"},
+                {"id": "ie_yearly_repeat", "label": "매년 반복되는 시스템 개발/운영인력(단독업체) 투입 프로젝트입니까?"},
+            ],
+            "전사심의_기준": {
+                "현대": "투자금액 50억 이상",
+                "기아": "투자금액 20억 이상",
+            },
+        },
         "when_yes": [
-            {"id": "data_migration_scope", "label": "데이터 범위", "type": "text", "required": False},
-        ],
-        "when_no": None,
-    },
-    {
-        "id": "C01_13", "category": "착수전", "order": 13,
-        "title": "법률/컴플라이언스 검토",
-        "question": "개인정보, 전자금융, 공정거래 등 법률 검토가 필요한지 확인했는가?",
-        "is_required": True, "tool": "", "owner": "PM", "collaborator": "법무팀",
-        "when_yes": [
-            {"id": "law_review_needed", "label": "법률 검토 필요 여부", "type": "yes_no", "required": True},
-            {"id": "law_review_status", "label": "검토 상태", "type": "select",
-             "options": ["검토 불필요", "검토 진행 중", "검토 완료"], "required": False},
+            {"id": "investment_amount", "label": "총 투자 금액 (억원)", "type": "number", "required": False},
+            {
+                "id": "review_type", "label": "투자심의 유형", "type": "select",
+                "options": ["ICT 투자심의 (정기)", "ICT 투자심의 (서면)", "전사 투자심의 (현대/기아)", "심의 미대상"],
+                "required": False,
+            },
+            {"id": "review_result_date", "label": "심의 완료일", "type": "date", "required": False},
         ],
         "when_no": None,
     },

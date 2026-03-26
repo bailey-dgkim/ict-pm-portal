@@ -4,7 +4,7 @@ import React from 'react';
  * Renders a single conditional field based on its type.
  */
 const ConditionalField = ({ field, value, onChange }) => {
-  const { id, label, type, options, required } = field;
+  const { id, label, type, options, required, option_descriptions } = field;
 
   const handleChange = (newVal) => {
     onChange(id, newVal);
@@ -42,6 +42,7 @@ const ConditionalField = ({ field, value, onChange }) => {
   }
 
   if (type === 'select') {
+    const selectedDesc = option_descriptions?.[value];
     return (
       <div style={{ marginBottom: 10 }}>
         <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#555', marginBottom: 4 }}>
@@ -57,6 +58,20 @@ const ConditionalField = ({ field, value, onChange }) => {
             <option key={opt} value={opt}>{opt}</option>
           ))}
         </select>
+        {selectedDesc && (
+          <div style={{
+            marginTop: 6,
+            padding: '6px 10px',
+            background: '#f0f7ff',
+            border: '1px solid #c8dffa',
+            borderRadius: 4,
+            fontSize: 11,
+            color: '#1F4E78',
+            lineHeight: 1.5,
+          }}>
+            ℹ️ {selectedDesc}
+          </div>
+        )}
       </div>
     );
   }

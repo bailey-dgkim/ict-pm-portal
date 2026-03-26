@@ -12,6 +12,7 @@ const ChecklistMain = ({ projectId, projectName }) => {
   const [answers, setAnswers] = useState({});
   const [progress, setProgress] = useState(null);
   const [activeCategory, setActiveCategory] = useState('착수전');
+  const [expandedId, setExpandedId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const saveQueueRef = useRef({});
@@ -34,6 +35,15 @@ const ChecklistMain = ({ projectId, projectName }) => {
   }, [projectId]);
 
   useEffect(() => { loadChecklist(); }, [loadChecklist]);
+
+  // When category changes, expand the first unanswered item
+  useEffect(() => {
+    if (items.length === 0) return;
+    const catItems = items.filter(i => i.category === activeCategory);
+    const firstUnanswered = catItems.find(i => !answers[i.id]?.main);
+    setExpandedId(firstUnanswered?.id || catItems[0]?.id || null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeCategory, items.length]);
 
   const flushSaveQueue = useCallback(async () => {
     if (Object.keys(saveQueueRef.current).length === 0) return;
@@ -59,6 +69,17 @@ const ChecklistMain = ({ projectId, projectName }) => {
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(flushSaveQueue, 800);
   }, [flushSaveQueue]);
+
+  // Auto-advance: after answering an item, expand the next one
+  const handleAnswered = useCallback((itemId) => {
+    const catItems = items.filter(i => i.category === activeCategory);
+    const idx = catItems.findIndex(i => i.id === itemId);
+    if (idx >= 0 && idx < catItems.length - 1) {
+      setExpandedId(catItems[idx + 1].id);
+    } else {
+      setExpandedId(null);
+    }
+  }, [items, activeCategory]);
 
   const filteredItems = items.filter(item => item.category === activeCategory);
   const answeredCount = items.filter(item => {
@@ -127,6 +148,9 @@ const ChecklistMain = ({ projectId, projectName }) => {
                 item={item}
                 answer={answers[item.id] || {}}
                 onAnswerChange={handleAnswerChange}
+                expanded={expandedId === item.id}
+                onToggle={() => setExpandedId(expandedId === item.id ? null : item.id)}
+                onAnswered={handleAnswered}
               />
             ))
           )}
