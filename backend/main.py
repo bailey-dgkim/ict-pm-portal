@@ -15,6 +15,7 @@ from models import (
     InitPersonRequest, M1Step1Request, M1Step2Request,
     M2Step1Request, M2Step2Request, M2Step3Request,
     SendNotificationRequest, M3Step1Request, M3Step2Request, M3Step3Request,
+    AiTriageDraftRequest, AiTriageUpdateRequest,
 )
 from data_handler import (
     create_project, load_project, save_project, load_all_projects,
@@ -22,6 +23,11 @@ from data_handler import (
     save_checklist_answers, get_checklist_answers,
     create_person, load_person, update_person, load_all_persons, person_to_summary,
 )
+from ai_triage_handler import (
+    create_triage_draft, load_triage, update_triage_draft,
+    submit_triage, load_all_triages, triage_to_summary,
+)
+from utils.ai_triage_engine import run_triage
 from checklist_data import CHECKLIST_ITEMS, CATEGORY_INFO
 from utils.checklist_utils import calculate_progress, validate_required_items
 from utils.milestone_utils import advance_step, get_milestone_status_summary
@@ -354,6 +360,54 @@ async def parse_email_endpoint(person_id: str, milestone_num: int, body: dict = 
         "person": person,
         **result,  # extracted_data, confidence, fields_status, total_fields, extracted_count
     }
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# AI TRIAGE ENDPOINTS
+# ══════════════════════════════════════════════════════════════════════════════
+
+@app.get("/api/ai-triage")
+async def list_triages(risk_level: Optional[str] = None, search: Optional[str] = None):
+    items = load_all_triages()
+    summaries = [triage_to_summary(t) for t in items]
+    if risk_level:
+        summaries = [s for s in summaries if s.get("risk_level") == risk_level]
+    if search:
+        q = search.lower()
+        summaries = [s for s in summaries if q in s.get("title", "").lower()]
+    return {"items": summaries, "total": len(summaries)}
+
+
+@app.post("/api/ai-triage/draft", status_code=201)
+async def create_draft(req: AiTriageDraftRequest):
+    item = create_triage_draft(req.title, req.answers, req.created_by or "")
+    return {"item": item}
+
+
+@app.put("/api/ai-triage/draft/{triage_id}")
+async def update_draft(triage_id: str, req: AiTriageUpdateRequest):
+    item = update_triage_draft(triage_id, req.title, req.answers)
+    if not item:
+        raise HTTPException(404, "Triage not found")
+    return {"item": item}
+
+
+@app.post("/api/ai-triage/submit/{triage_id}", status_code=200)
+async def submit(triage_id: str):
+    item = load_triage(triage_id)
+    if not item:
+        raise HTTPException(404, "Triage not found")
+    result = run_triage(item.get("answers", {}))
+    item = submit_triage(triage_id, result)
+    return {"item": item}
+
+
+@app.get("/api/ai-triage/{triage_id}")
+async def get_triage(triage_id: str):
+    item = load_triage(triage_id)
+    if not item:
+        raise HTTPException(404, "Triage not found")
+    return {"item": item}
 
 
 if __name__ == "__main__":

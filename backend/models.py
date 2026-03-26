@@ -53,6 +53,19 @@ class SaveChecklistAnswersRequest(BaseModel):
     answers: Dict[str, ChecklistAnswerValue]
 
 
+# ── AI Triage Models ─────────────────────────────────────────────────────────
+
+class AiTriageDraftRequest(BaseModel):
+    title: str
+    answers: Optional[Dict[str, Any]] = None
+    created_by: Optional[str] = ""
+
+
+class AiTriageUpdateRequest(BaseModel):
+    title: Optional[str] = None
+    answers: Optional[Dict[str, Any]] = None
+
+
 # ── Person Models (copied from cooperation-person-management) ────────────────
 
 class InitPersonRequest(BaseModel):
