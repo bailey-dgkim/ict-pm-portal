@@ -134,3 +134,18 @@ class M3Step3Request(BaseModel):
     permissions_configured: Optional[bool] = None
     permission_level: Optional[str] = None
     notes: Optional[str] = None
+
+
+class PersonFromEmailRequest(BaseModel):
+    """Power Automate에서 이메일 수신 시 자동 인원 생성"""
+    subject: str
+    body: str
+    sender_name: Optional[str] = ""
+    sender_email: Optional[str] = ""
+    received_at: Optional[str] = ""
+    email_type: Optional[str] = "투입"  # "투입" or "퇴소"
+
+
+class M1Step1SimpleRequest(BaseModel):
+    """HKIM 입력 완료 확인 (단순 체크)"""
+    uploaded_to_system: bool = False

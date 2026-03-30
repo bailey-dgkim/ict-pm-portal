@@ -6,6 +6,9 @@ import DashboardPage from './pages/DashboardPage';
 import ProcessManagementPage from './pages/ProcessManagementPage';
 import PersonnelManagementPage from './pages/PersonnelManagementPage';
 import EnvironmentManagementPage from './pages/EnvironmentManagementPage';
+import AiTriagePage from './pages/AiTriagePage';
+import AiTriageWizardPage from './pages/AiTriageWizardPage';
+import AiTriageResultPage from './pages/AiTriageResultPage';
 
 export const PortalContext = createContext(null);
 
@@ -14,6 +17,7 @@ const PAGE_TITLES = {
   '/process': '업무 프로세스 관리',
   '/personnel': '인원 관리',
   '/environment': '개발환경 관리',
+  '/ai-triage': 'AI 프로젝트 의사결정 프레임',
 };
 
 const PortalLayout = () => {
@@ -34,6 +38,10 @@ const PortalLayout = () => {
             <Route path="/process/:projectId" element={<ProcessManagementPage />} />
             <Route path="/personnel" element={<PersonnelManagementPage />} />
             <Route path="/environment" element={<EnvironmentManagementPage />} />
+            <Route path="/ai-triage" element={<AiTriagePage />} />
+            <Route path="/ai-triage/new" element={<AiTriageWizardPage />} />
+            <Route path="/ai-triage/:id/edit" element={<AiTriageWizardPage />} />
+            <Route path="/ai-triage/:id" element={<AiTriageResultPage />} />
           </Routes>
         </main>
       </div>

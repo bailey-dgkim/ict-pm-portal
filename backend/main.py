@@ -12,16 +12,18 @@ from fastapi.middleware.cors import CORSMiddleware
 from models import (
     CreateProjectRequest, UpdateProjectRequest, AddRiskRequest,
     SaveChecklistAnswersRequest,
-    InitPersonRequest, M1Step1Request, M1Step2Request,
+    InitPersonRequest, M1Step1Request, M1Step1SimpleRequest, M1Step2Request,
     M2Step1Request, M2Step2Request, M2Step3Request,
     SendNotificationRequest, M3Step1Request, M3Step2Request, M3Step3Request,
     AiTriageDraftRequest, AiTriageUpdateRequest,
+    PersonFromEmailRequest,
 )
 from data_handler import (
     create_project, load_project, save_project, load_all_projects,
     delete_project, project_to_summary, add_risk_to_project,
     save_checklist_answers, get_checklist_answers,
     create_person, load_person, update_person, load_all_persons, person_to_summary,
+    create_person_from_email,
 )
 from ai_triage_handler import (
     create_triage_draft, load_triage, update_triage_draft,
@@ -170,6 +172,13 @@ async def init_person(req: InitPersonRequest):
     return {"person": person}
 
 
+@app.post("/api/persons/from-email", status_code=201)
+async def person_from_email(req: PersonFromEmailRequest):
+    """Power Automate → 이메일 수신 → CPM 자동 생성"""
+    person = create_person_from_email(req.model_dump())
+    return {"person": person}
+
+
 @app.get("/api/persons/{person_id}")
 async def get_person(person_id: str):
     person = load_person(person_id)
@@ -181,16 +190,17 @@ async def get_person(person_id: str):
 # ── M1: HKIM ────────────────────────────────────────────────────────────────
 
 @app.post("/api/persons/{person_id}/milestone/1/step/1")
-async def m1_step1(person_id: str, req: M1Step1Request):
+async def m1_step1(person_id: str, req: M1Step1SimpleRequest):
     person = load_person(person_id)
     if not person:
         raise HTTPException(404, "Person not found")
+    if not req.uploaded_to_system:
+        raise HTTPException(400, "HKIM 시스템 입력 완료를 체크해주세요.")
     from datetime import datetime
     person["milestone_1_hkim"]["step_1"].update({
         "status": "completed",
-        "email_sent": True,
-        "recipient_email": req.recipient_email,
-        "sent_date": datetime.now().strftime("%Y-%m-%d"),
+        "uploaded_to_system": True,
+        "completed_date": datetime.now().strftime("%Y-%m-%d"),
     })
     person["milestone_1_hkim"]["step_2"]["status"] = "in_progress"
     person = advance_step(person, 1, 1)

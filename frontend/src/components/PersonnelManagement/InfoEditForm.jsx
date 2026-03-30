@@ -45,6 +45,20 @@ const InfoEditForm = ({ fields = [], values = {}, onChange, errors = {}, disable
 
         const wrapClass = span === 2 ? 'md:col-span-2' : '';
 
+        if (type === 'section') {
+          return (
+            <div key={key} className="md:col-span-2 mt-2 mb-1">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{ flex: 1, height: 1, backgroundColor: '#C8D3E0' }} />
+                <span style={{ fontSize: 11, fontWeight: 700, color: '#1F4E78', whiteSpace: 'nowrap', letterSpacing: '0.05em' }}>
+                  {label}
+                </span>
+                <div style={{ flex: 1, height: 1, backgroundColor: '#C8D3E0' }} />
+              </div>
+            </div>
+          );
+        }
+
         if (type === 'areas') {
           return (
             <div key={key} className={`mb-3 md:col-span-2`}>

@@ -218,6 +218,66 @@ def load_all_persons() -> List[Dict]:
     return persons
 
 
+def create_person_from_email(data: dict) -> dict:
+    """Power Automate 이메일 데이터로 CPM 자동 생성."""
+    from utils.email_parser import parse_email
+    body = data.get("body", "")
+    parsed = parse_email(body, milestone=1)
+    extracted = parsed.get("extracted_data", {})
+
+    company = (
+        extracted.get("company")
+        or extracted.get("company_name")
+        or data.get("sender_name", "")
+        or "미확인"
+    )
+    name = extracted.get("name") or data.get("sender_name", "") or "미확인"
+
+    person_id = _generate_person_id()
+    now = _now_str()
+    person = {
+        "id": person_id,
+        "basic_info": {
+            "company": company,
+            "name": name,
+            "source_email": {
+                "subject": data.get("subject", ""),
+                "body": body,
+                "sender_name": data.get("sender_name", ""),
+                "sender_email": data.get("sender_email", ""),
+                "received_at": data.get("received_at", ""),
+                "email_type": data.get("email_type", "투입"),
+            },
+        },
+        "milestone_1_hkim": {
+            "status": "in_progress",
+            "step_1": {"status": "in_progress"},
+            "step_2": {"status": "not_started"},
+        },
+        "milestone_2_access_card": {
+            "status": "not_started",
+            "step_1": {"status": "not_started"},
+            "step_2": {"status": "not_started"},
+            "step_3": {"status": "not_started"},
+        },
+        "milestone_3_srms": {
+            "status": "not_started",
+            "step_1": {"status": "not_started"},
+            "step_2": {"status": "not_started"},
+            "step_3": {"status": "not_started"},
+        },
+        "overall_status": {
+            "overall_progress": 0,
+            "current_milestone": 1,
+            "current_step": 1,
+        },
+        "created_at": now,
+        "updated_at": now,
+    }
+    _save_person(person_id, person)
+    return person
+
+
 def person_to_summary(person: Dict) -> Dict:
     bi = person.get("basic_info", {})
     os_ = person.get("overall_status", {})

@@ -42,6 +42,38 @@ _COMMON = {
         r'(?:성별|Gender|Sex)\s*[:：]\s*([^\n\r:：]{1,10})',
         r'\b(남성|여성|남자|여자|Male|Female)\b',
     ],
+    # DM 계정 신청 폼 전용 필드
+    'mobile_phone': [
+        r'(?:이동전화|휴대전화|휴대폰|핸드폰|Mobile)\s*[:：]\s*([\d\-\+\(\)\s]{7,20})',
+        r'\b(01[016789]-?\d{3,4}-?\d{4})\b',
+    ],
+    'direct_line': [
+        r'(?:전화번호|직통|유선|내선|TEL|Tel)\s*[:：]\s*([\d\-\+\(\)\s]{7,20})',
+    ],
+    'fax': [
+        r'(?:팩스|FAX|Fax)\s*[:：]\s*([\d\-\+\(\)\s]{7,20})',
+    ],
+    'user_name': [
+        r'(?:사용자\s*명|사용자명|User\s*Name|Username|ID)\s*[:：]\s*([A-Za-z0-9가-힣_.\-]{2,30})',
+    ],
+    'english_name': [
+        r'(?:영문\s*성명|영문명|English\s*Name)\s*[:：]\s*([A-Za-z][\s A-Za-z\-]{1,40})',
+    ],
+    'first_name': [
+        r'(?:이름|First\s*Name|Given\s*Name)\s*[:：]\s*([가-힣A-Za-z]{1,20})',
+    ],
+    'last_name': [
+        r'(?:성(?!\s*명|\s*별|\s*함)|Last\s*Name|Family\s*Name|Surname)\s*[:：]\s*([가-힣A-Za-z]{1,10})',
+    ],
+    'display_name': [
+        r'(?:사용자\s*표기명|표기명|Display\s*Name)\s*[:：]\s*([^\n\r:：]{1,30})',
+    ],
+    'management_dept': [
+        r'(?:관리\s*부서|관리부서|Managing\s*(?:Dept|Department))\s*[:：]\s*([^\n\r:：]{1,40})',
+    ],
+    'account_expiry': [
+        r'(?:계정\s*출료일|출료일|계정\s*만료일|만료일|Expiry\s*Date|Account\s*Expiry)\s*[:：]\s*(\d{4}[-./년]\s*\d{1,2}[-./월]\s*\d{1,2}일?)',
+    ],
 }
 
 _ACCESS_CARD = {
@@ -170,8 +202,13 @@ def parse_email(email_text: str, milestone: int) -> Dict[str, Any]:
     # 마일즈스톤별 필드 집합 결정
     if milestone == 1:
         field_map = {**_COMMON}
-        result_keys = ['name', 'company', 'phone', 'email', 'position', 'department',
-                       'birth_date', 'application_reason', 'nationality', 'gender']
+        result_keys = [
+            'mobile_phone', 'direct_line', 'fax', 'birth_date',
+            'user_name', 'english_name', 'first_name', 'last_name', 'display_name',
+            'company', 'name', 'department', 'management_dept',
+            'account_expiry',
+            'email', 'position', 'application_reason',
+        ]
     elif milestone == 2:
         field_map = {**_COMMON, **_ACCESS_CARD}
         result_keys = ['name', 'company', 'phone', 'email', 'gender', 'birth_date',

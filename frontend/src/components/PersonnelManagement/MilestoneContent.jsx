@@ -1,22 +1,10 @@
 import React, { useState } from 'react';
 import { milestoneApi } from '../../api/personnelApi';
-import EmailUploadSection from './EmailUploadSection';
-import AutoParsingDisplay from './AutoParsingDisplay';
 import InfoEditForm from './InfoEditForm';
 import ChecklistSection from './ChecklistSection';
 import ConfirmationSection from './ConfirmationSection';
 import NotificationSection from './NotificationSection';
 
-const HKIM_FIELDS = [
-  { key: 'company', label: '회사', required: true, placeholder: '협력사명' },
-  { key: 'name', label: '이름', required: true, placeholder: '성명' },
-  { key: 'department', label: '소속', required: true, placeholder: '소속 부서' },
-  { key: 'hkim_status', label: '상태', type: 'select', required: true,
-    options: ['재직', '퇴직', '휴직', '대기'] },
-  { key: 'privacy_consent', label: '개인정보 수집·이용 동의', type: 'checkbox', required: true },
-  { key: 'application_reason', label: '신청사유', type: 'textarea', required: true,
-    placeholder: '신청 사유를 입력하세요.', span: 2 },
-];
 
 const ACCESS_CARD_FIELDS = [
   { key: 'company_name', label: '회사명', required: true, placeholder: '출입증 표시 회사명' },
@@ -117,34 +105,68 @@ const NextButton = ({ onClick, disabled, saving, label = '다음 →', completeL
   </div>
 );
 
+const SourceEmailViewer = ({ sourceEmail }) => {
+  if (!sourceEmail) {
+    return (
+      <div style={{ background: '#FFF9E6', border: '1px dashed #F0C040', borderRadius: 6, padding: 16, marginBottom: 16 }}>
+        <div style={{ fontSize: 12, color: '#8A6D00', fontWeight: 600 }}>📭 연결된 이메일 없음</div>
+        <div style={{ fontSize: 11, color: '#A08030', marginTop: 4 }}>
+          Power Automate를 통해 이메일이 수신되면 자동으로 여기에 표시됩니다.<br />
+          수동 등록된 인원은 이메일이 연결되지 않습니다.
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div style={{ border: '1px solid #C8D3E0', borderRadius: 6, overflow: 'hidden', marginBottom: 16 }}>
+      <div style={{ background: '#1F4E78', color: 'white', padding: '8px 14px', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
+        <span>📧</span>
+        <span>수신된 이메일 원문</span>
+        <span style={{ marginLeft: 'auto', fontSize: 11, opacity: 0.8 }}>
+          {sourceEmail.email_type === '퇴소' ? '🔴 퇴소' : '🟢 투입'} · {sourceEmail.received_at || ''}
+        </span>
+      </div>
+      <div style={{ background: '#F8FAFC', padding: '10px 14px', borderBottom: '1px solid #E0E8F0' }}>
+        <div style={{ fontSize: 11, color: '#555', marginBottom: 4 }}>
+          <span style={{ color: '#888' }}>제목 </span>
+          <strong>{sourceEmail.subject || '(제목 없음)'}</strong>
+        </div>
+        <div style={{ fontSize: 11, color: '#555' }}>
+          <span style={{ color: '#888' }}>발신 </span>
+          {sourceEmail.sender_name} {sourceEmail.sender_email ? `<${sourceEmail.sender_email}>` : ''}
+        </div>
+      </div>
+      <div style={{ padding: '10px 14px', maxHeight: 260, overflowY: 'auto' }}>
+        <pre style={{ margin: 0, fontSize: 11, color: '#333', whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontFamily: 'inherit', lineHeight: 1.7 }}>
+          {sourceEmail.body || '(본문 없음)'}
+        </pre>
+      </div>
+    </div>
+  );
+};
+
 const M1S1Content = ({ personId, personData, onAdvance }) => {
-  const saved = personData?.full_data?.milestone_1_hkim?.step_1?.hkim_data || {};
-  const [values, setValues] = useState({ hkim_status: '재직', privacy_consent: false, ...saved });
-  const [parseStatus, setParseStatus] = useState(null);
-  const [uploaded, setUploaded] = useState(false);
+  const sourceEmail = personData?.full_data?.basic_info?.source_email || null;
+  const alreadyDone = personData?.full_data?.milestone_1_hkim?.step_1?.status === 'completed';
+  const [uploaded, setUploaded] = useState(alreadyDone);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  const handleParsed = (extracted) => {
-    const mapped = { company: extracted.company || extracted.company_name, name: extracted.name, department: extracted.department, application_reason: extracted.application_reason };
-    setValues(v => ({ ...v, ...Object.fromEntries(Object.entries(mapped).filter(([, v]) => v)) }));
-  };
-
   const handleSave = async () => {
-    if (!values.company || !values.name || !values.department) { setError('회사, 이름, 소속은 필수 항목입니다.'); return; }
     if (!uploaded) { setError('"실제 시스템 입력 완료"를 체크해주세요.'); return; }
     setSaving(true); setError('');
     try {
-      const res = await milestoneApi.updateM1S1(personId, { hkim_data: values, uploaded_to_system: true });
+      const res = await milestoneApi.updateM1S1(personId, { uploaded_to_system: true });
       onAdvance(res.data.person);
     } catch (e) { setError(e.message); } finally { setSaving(false); }
   };
 
   return (
     <div>
-      <EmailUploadSection personId={personId} milestone={1} onParsed={(data, status) => { handleParsed(data); setParseStatus(status); }} />
-      {parseStatus && <AutoParsingDisplay fieldsStatus={parseStatus} confidence={Object.values(parseStatus).filter(v => v === 'extracted').length / Object.values(parseStatus).length * 100 | 0} fieldLabels={{ company: '회사', name: '이름', department: '소속', application_reason: '신청사유' }} />}
-      <InfoEditForm fields={HKIM_FIELDS} values={values} onChange={(k, v) => setValues(prev => ({ ...prev, [k]: v }))} />
+      <p style={{ fontSize: 12, color: '#666', marginBottom: 12 }}>
+        아래 이메일 내용을 참고하여 <strong>HKIM 시스템</strong>에 직접 정보를 입력하세요.
+      </p>
+      <SourceEmailViewer sourceEmail={sourceEmail} />
       <UploadConfirmRow checked={uploaded} onChange={setUploaded} />
       {error && <p style={{ color: '#E74C3C', fontSize: 12, marginTop: 8 }}>{error}</p>}
       <NextButton onClick={handleSave} disabled={!uploaded} saving={saving} />

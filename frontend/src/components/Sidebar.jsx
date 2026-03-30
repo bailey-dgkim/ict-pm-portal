@@ -6,6 +6,7 @@ const MENU_ITEMS = [
   { path: '/process', label: '업무 프로세스 관리', icon: '📋' },
   { path: '/personnel', label: '인원 관리', icon: '👥' },
   { path: '/environment', label: '개발환경 관리', icon: '🖥️' },
+  { path: '/ai-triage', label: 'AI 의사결정 프레임', icon: '🤖' },
 ];
 
 const Sidebar = () => {

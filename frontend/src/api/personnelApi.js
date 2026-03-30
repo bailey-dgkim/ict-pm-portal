@@ -7,6 +7,7 @@ export const personApi = {
 
 export const milestoneApi = {
   init: (data) => axios.post('/api/persons/init', data),
+  fromEmail: (data) => axios.post('/api/persons/from-email', data),
   parseEmail: (personId, emailContent, milestone = 1) =>
     axios.post(`/api/persons/${personId}/milestone/${milestone}/parse-email`, { email_content: emailContent }),
 
