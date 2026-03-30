@@ -18,14 +18,12 @@ from models import (
     AiTriageDraftRequest, AiTriageUpdateRequest,
     PersonFromEmailRequest,
 )
-from data_handler import (
+from db_crud import (
     create_project, load_project, save_project, load_all_projects,
     delete_project, project_to_summary, add_risk_to_project,
     save_checklist_answers, get_checklist_answers,
     create_person, load_person, update_person, load_all_persons, person_to_summary,
     create_person_from_email,
-)
-from ai_triage_handler import (
     create_triage_draft, load_triage, update_triage_draft,
     submit_triage, load_all_triages, triage_to_summary,
 )
@@ -35,7 +33,14 @@ from utils.checklist_utils import calculate_progress, validate_required_items
 from utils.milestone_utils import advance_step, get_milestone_status_summary
 from utils.email_parser import parse_email as _parse_email
 
+from database import create_tables
+
 app = FastAPI(title="ICT PM Portal API", version="1.0.0")
+
+
+@app.on_event("startup")
+async def startup():
+    create_tables()
 
 app.add_middleware(
     CORSMiddleware,
