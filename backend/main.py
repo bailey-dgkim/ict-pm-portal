@@ -3,11 +3,16 @@ ICT PM Portal - FastAPI Backend
 """
 
 import json
+from dotenv import load_dotenv
+load_dotenv()  # backend/.env 자동 로드 (SMTP 설정 포함)
+
 from pathlib import Path
 from typing import Optional, Dict, Any
+from urllib.parse import quote
 
 from fastapi import FastAPI, HTTPException, Body
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 
 from models import (
     CreateProjectRequest, UpdateProjectRequest, AddRiskRequest,
@@ -17,6 +22,14 @@ from models import (
     SendNotificationRequest, M3Step1Request, M3Step2Request, M3Step3Request,
     AiTriageDraftRequest, AiTriageUpdateRequest,
     PersonFromEmailRequest,
+    ActivityExpenseRequest,
+    ActivityExpenseItem, ActivityExpenseSubmitRequest,
+    UpdatePersonStatusRequest, LLMSummarizeRequest, M1ConsentDocRequest,
+    IncomingEmailRequest,
+)
+from activity_expense_handler import (
+    generate_expense_excel, send_expense_email, generate_expense_eml, send_via_outlook,
+    get_monthly_summary, append_expense_items,
 )
 from db_crud import (
     create_project, load_project, save_project, load_all_projects,
@@ -182,6 +195,123 @@ async def person_from_email(req: PersonFromEmailRequest):
     """Power Automate → 이메일 수신 → CPM 자동 생성"""
     person = create_person_from_email(req.model_dump())
     return {"person": person}
+
+
+@app.put("/api/persons/{person_id}/departure-status")
+async def update_departure_status(person_id: str, req: UpdatePersonStatusRequest):
+    """퇴소 진행상황 업데이트"""
+    person = load_person(person_id)
+    if not person:
+        raise HTTPException(404, "Person not found")
+    person["person_status"]      = req.person_status
+    person["departure_progress"] = req.departure_progress
+    update_person(person_id, person)
+    return {"person": person_to_summary(person)}
+
+
+@app.put("/api/persons/{person_id}/consent-doc")
+async def save_consent_doc(person_id: str, req: M1ConsentDocRequest):
+    """M1-2: 개인정보동의서 보관위치 저장"""
+    person = load_person(person_id)
+    if not person:
+        raise HTTPException(404, "Person not found")
+    person["consent_doc_location"] = req.consent_doc_location
+    update_person(person_id, person)
+    return {"consent_doc_location": req.consent_doc_location}
+
+
+@app.post("/api/persons/{person_id}/llm-summarize")
+async def llm_summarize(person_id: str, req: LLMSummarizeRequest):
+    """M1: 이메일/파일 내용을 Claude API로 요약 → person에 저장"""
+    person = load_person(person_id)
+    if not person:
+        raise HTTPException(404, "Person not found")
+
+    import os, httpx
+    api_key = os.getenv("CLAUDE_API_KEY", "")
+
+    if not api_key:
+        # API Key 없으면 Mock 응답
+        summary = f"[AI 요약 미리보기] Claude API Key가 설정되지 않았습니다. backend/.env에 CLAUDE_API_KEY를 추가하면 실제 요약이 제공됩니다.\n\n입력 내용 길이: {len(req.content)}자"
+    else:
+        prompt = f"""다음은 협력사 인원정보 관련 이메일 내용입니다. 핵심 정보를 3-5줄로 한국어 요약해주세요.
+이름, 소속회사, 연락처, 투입예정일, 직책 등 주요 정보를 우선적으로 정리해주세요.
+
+---
+{req.content[:6000]}
+---
+
+요약:"""
+        try:
+            async with httpx.AsyncClient(timeout=20) as client:
+                resp = await client.post(
+                    "https://api.anthropic.com/v1/messages",
+                    headers={
+                        "x-api-key": api_key,
+                        "anthropic-version": "2023-06-01",
+                        "content-type": "application/json",
+                    },
+                    json={
+                        "model": "claude-haiku-4-5-20251001",
+                        "max_tokens": 1024,
+                        "messages": [{"role": "user", "content": prompt}],
+                    },
+                )
+                resp.raise_for_status()
+                summary = resp.json()["content"][0]["text"].strip()
+        except Exception as e:
+            raise HTTPException(500, f"LLM 요약 실패: {e}")
+
+    person["llm_summary"] = summary
+    update_person(person_id, person)
+    return {"summary": summary}
+
+
+# ── 메일 감지 (이메일 승인 대기 흐름) ─────────────────────────────────────────
+
+from utils.pending_emails import (
+    add_pending_email, get_pending_emails, confirm_email, reject_email
+)
+
+
+@app.post("/api/m1/incoming-email", status_code=201)
+async def receive_incoming_email(req: IncomingEmailRequest):
+    """Power Automate에서 협력사 인원정보 이메일 수신 → pending 저장 (사용자 승인 대기)"""
+    entry = add_pending_email(
+        subject=req.subject, body=req.body,
+        sender_name=req.sender_name, sender_email=req.sender_email,
+        received_at=req.received_at, email_type=req.email_type,
+    )
+    return {"id": entry["id"], "status": "pending"}
+
+
+@app.get("/api/m1/pending-emails")
+async def list_pending_emails():
+    """프론트엔드 폴링 — 승인 대기 중인 이메일 목록"""
+    return {"emails": get_pending_emails(), "count": len(get_pending_emails())}
+
+
+@app.post("/api/m1/confirm-email/{email_id}", status_code=201)
+async def confirm_pending_email(email_id: str):
+    """사용자가 '저장' 선택 → 이메일로 인원 생성 + pending 확정"""
+    entry = confirm_email(email_id)
+    if not entry:
+        raise HTTPException(404, "Pending email not found")
+    person = create_person_from_email({
+        "subject": entry["subject"], "body": entry["body"],
+        "sender_name": entry["sender_name"], "sender_email": entry["sender_email"],
+        "received_at": entry["received_at"], "email_type": entry["email_type"],
+    })
+    return {"person": person}
+
+
+@app.delete("/api/m1/pending-emails/{email_id}")
+async def reject_pending_email(email_id: str):
+    """사용자가 '취소' 선택"""
+    ok = reject_email(email_id)
+    if not ok:
+        raise HTTPException(404, "Pending email not found")
+    return {"message": "rejected"}
 
 
 @app.get("/api/persons/{person_id}")
@@ -425,6 +555,83 @@ async def get_triage(triage_id: str):
     return {"item": item}
 
 
+# ══════════════════════════════════════════════════════════════════════════════
+# ACTIVITY EXPENSE ENDPOINTS
+# ══════════════════════════════════════════════════════════════════════════════
+
+_META_KEYS = ("department", "department_code", "manager", "employee_id", "project_name")
+
+
+def _split_meta_items(req: ActivityExpenseSubmitRequest):
+    data = req.model_dump()
+    meta = {k: data[k] for k in _META_KEYS}
+    items = data["items"]
+    return meta, items
+
+
+@app.get("/api/activity-expense/summary")
+async def get_expense_summary(month: Optional[str] = None):
+    """month: YYYY-MM (없으면 현재 월). 프로젝트별 사용금액 반환."""
+    from datetime import datetime as _dt
+    if not month:
+        month = _dt.now().strftime("%Y-%m")
+    summary = get_monthly_summary(month)
+    return {"month": month, "budget": 120_000, "summary": summary}
+
+
+@app.post("/api/activity-expense/submit")
+async def submit_expenses(req: ActivityExpenseSubmitRequest):
+    """다중 실적 제출: 예산 검증 → Excel 생성 → 기록 저장 → 파일 반환"""
+    meta, items = _split_meta_items(req)
+    month = items[0]["date"][:7]
+
+    # 예산 검증
+    summary = get_monthly_summary(month)
+    current = summary.get(req.project_name, 0)
+    new_total = sum(i["amount"] for i in items)
+    if current + new_total > 120_000:
+        raise HTTPException(
+            400,
+            f"이번 달 사용 실적을 초과합니다! "
+            f"(현재 {current:,}원 + 입력 {new_total:,}원 = {current+new_total:,}원 > 120,000원)",
+        )
+
+    excel_bytes = generate_expense_excel(meta, items)
+    append_expense_items(req.project_name, items, month)
+
+    date_str = items[0]["date"].replace("-", "")
+    filename = f"PM활동비_{req.manager}_{date_str}.xlsx"
+    encoded_name = quote(filename)
+    return StreamingResponse(
+        excel_bytes,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{encoded_name}"},
+    )
+
+
+@app.post("/api/activity-expense/send-outlook")
+async def send_outlook_endpoint(req: ActivityExpenseSubmitRequest):
+    """로컬 Outlook COM으로 Excel을 첨부해 자동 발송"""
+    try:
+        meta, items = _split_meta_items(req)
+        result = send_via_outlook(meta, items)
+        return result
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+
+@app.post("/api/activity-expense/send-email")
+async def send_email_endpoint(req: ActivityExpenseSubmitRequest):
+    """SMTP로 Excel 첨부 이메일 발송"""
+    try:
+        meta, items = _split_meta_items(req)
+        result = send_expense_email(meta, items)
+        return result
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("main:app", host="0.0.0.0", port=8001, reload=True)
+

@@ -14,9 +14,10 @@ const NAV_ITEMS = [
       { id: 'personnel-laptop', label: '노트북 교체', tab: 'laptop' },
     ],
   },
-  { id: 'process',     path: '/process',     label: '업무 프로세스', icon: '📋' },
-  { id: 'environment', path: '/environment', label: '개발환경 관리',  icon: '🖥️' },
-  { id: 'ai-triage',   path: '/ai-triage',   label: 'AI 의사결정',   icon: '🤖' },
+  { id: 'process',          path: '/process',          label: '업무 프로세스', icon: '📋' },
+  { id: 'environment',     path: '/environment',     label: '개발환경 관리',  icon: '🖥️' },
+  { id: 'ai-triage',       path: '/ai-triage',       label: 'AI 의사결정',   icon: '🤖' },
+  { id: 'activity-expense', path: '/activity-expense', label: '활동비 관리',  icon: '💳' },
 ];
 
 const BOTTOM_ITEMS = [

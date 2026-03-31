@@ -289,6 +289,12 @@ def _person_to_dict(person: Person) -> dict:
             "current_step":      person.current_step or 1,
             "last_updated":      person.last_updated or "",
         },
+        # ── 신규 필드 ──
+        "project_name":         person.project_name or "",
+        "person_status":        person.person_status or "active",
+        "departure_progress":   person.departure_progress or "",
+        "consent_doc_location": person.consent_doc_location or "",
+        "llm_summary":          person.llm_summary or "",
         "created_at": person.created_at,
         "updated_at": person.updated_at,
     }
@@ -366,6 +372,8 @@ def create_person(data: Dict) -> Dict:
             overall_progress = 0,
             current_milestone= 1,
             current_step     = 1,
+            project_name     = data.get("project_name", ""),
+            person_status    = "active",
             created_at       = now,
             updated_at       = now,
         )
@@ -404,6 +412,17 @@ def update_person(person_id: str, updates: Dict) -> Optional[Dict]:
         row.last_updated      = os_.get("last_updated") or now
         row.source_email      = bi.get("source_email", row.source_email)
         row.updated_at        = now
+        # 신규 필드 (직접 top-level 또는 basic_info에서 읽기)
+        if updates.get("project_name") is not None:
+            row.project_name = updates["project_name"]
+        if updates.get("person_status") is not None:
+            row.person_status = updates["person_status"]
+        if updates.get("departure_progress") is not None:
+            row.departure_progress = updates["departure_progress"]
+        if updates.get("consent_doc_location") is not None:
+            row.consent_doc_location = updates["consent_doc_location"]
+        if updates.get("llm_summary") is not None:
+            row.llm_summary = updates["llm_summary"]
 
         _sync_person_milestones(db, person_id, updates)
 
@@ -424,6 +443,7 @@ def create_person_from_email(data: dict) -> dict:
     parsed = parse_email(body, milestone=1)
     extracted = parsed.get("extracted_data", {})
 
+    import re as _re
     company = (
         extracted.get("company")
         or extracted.get("company_name")
@@ -431,6 +451,9 @@ def create_person_from_email(data: dict) -> dict:
         or "미확인"
     )
     name = extracted.get("name") or data.get("sender_name", "") or "미확인"
+
+    project_match = _re.search(r'(?:담당\s*프로젝트|프로젝트명?)\s*[:：]\s*([^\n\r]+)', body)
+    project_name = project_match.group(1).strip() if project_match else ""
 
     source_email = {
         "subject":      data.get("subject", ""),
@@ -448,6 +471,8 @@ def create_person_from_email(data: dict) -> dict:
             id               = person_id,
             company          = company,
             name             = name,
+            project_name     = project_name,
+            person_status    = "active",
             overall_progress = 0,
             current_milestone= 1,
             current_step     = 1,
@@ -476,6 +501,11 @@ def person_to_summary(person: Dict) -> Dict:
         "status_access_card": person.get("milestone_2_access_card", {}).get("status", "not_started"),
         "status_srms":        person.get("milestone_3_srms",       {}).get("status", "not_started"),
         "created_at":         person.get("created_at", ""),
+        # 신규 필드
+        "project_name":       person.get("project_name", ""),
+        "person_status":      person.get("person_status", "active"),
+        "departure_progress": person.get("departure_progress", ""),
+        "has_source_email":   bool(bi.get("source_email")),
     }
 
 

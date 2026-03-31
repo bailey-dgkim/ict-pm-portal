@@ -6,9 +6,11 @@
 - **경로**: `C:\Users\7278946\ict-pm-portal\`
 - **GitHub**: bailey-dgkim/ict-pm-portal
   - 사내망에서 HTTPS push 차단됨 → 외부망(핫스팟) 또는 SSH 필요
-- **백엔드**: FastAPI, port 8001 → `uvicorn main:app --reload --port 8001`
+- **백엔드**: FastAPI, port 8012 → `cd backend && python -m uvicorn main:app --reload --port 8012`
+  - ⚠️ 포트 8003이 다른 프로세스(불명)에 의해 점유됨. 8012 고정 사용
+  - 데이터: PostgreSQL (persons) + JSON 파일 (`backend/data/` — projects, checklists, pending_emails, activity_expenses)
 - **프론트엔드**: React (react-scripts, NOT vite), port 3000 → `npm start`
-- **데이터**: JSON 파일 기반, DB 없음 (`backend/data/` 디렉토리)
+  - proxy: `http://localhost:8012` (package.json)
 
 ---
 
@@ -69,11 +71,11 @@ ict-pm-portal/
 |---------|------|--------|------------|-----------|
 | 착수전 | C01 | 12개 | ✅ 완료 | ✅ 완료 |
 | 착수 | C02 | 17개 | ✅ 완료 | ✅ 완료 |
-| 분석설계 | C03 | - | ❌ 미완료 | ❌ 미완료 |
-| 개발중 | C04 | - | ❌ 미완료 | ❌ 미완료 |
-| 오픈전 | C05 | - | ❌ 미완료 | ❌ 미완료 |
-| 오픈후 | C06 | - | ❌ 미완료 | ❌ 미완료 |
-| 상시 | C07 | - | ❌ 미완료 | ❌ 미완료 |
+| 분석설계 | C03 | 11개 | ✅ 완료 | ✅ 완료 |
+| 개발중 | C04 | 8개 | ✅ 완료 | ✅ 완료 |
+| 오픈전 | C05 | 17개 | ✅ 완료 | ✅ 완료 |
+| 오픈후 | C06 | 5개 | ✅ 완료 | ✅ 완료 |
+| 상시 | C07 | 5개 | ✅ 완료 | ✅ 완료 |
 
 ---
 
@@ -81,7 +83,8 @@ ict-pm-portal/
 
 - [ ] C01_10 "개발규모 산정" actions 버튼 기능 연결
 - [ ] C01_12 investment_review_checklist 프론트엔드 렌더링
-- [ ] C03~C07 체크리스트 데이터 개편 (현재 기존 데이터 유지)
+- [x] C03~C07 체크리스트 데이터 전면 개편 (2026-03-31 완료)
+- [x] PM 활동비 실적 관리 메뉴 구현 (2026-03-31 완료)
 - [ ] GitHub push (외부망/SSH 환경 필요)
 
 ---
@@ -154,6 +157,8 @@ git commit -m "feat: [작업 내용 요약]"
 git push company main
 ```
 
+> push 전 백엔드 포트(8003)로 재시작: `cd backend && python -m uvicorn main:app --reload --port 8003`
+
 > push 대상: `company` (사내 GitLab, `gitlab.hmc.co.kr`) — 사내망에서 사용 가능
 > GitHub(`origin`)은 사내망 HTTPS 차단됨
 
@@ -162,6 +167,6 @@ git push company main
 ## 주요 주의사항
 
 - **빌드**: `react-scripts build` 사용. `npx vite build` 사용 금지 (이 프로젝트는 vite 아님)
-- **포트**: 백엔드 8001, 프론트엔드 3000 고정
+- **포트**: 백엔드 8003, 프론트엔드 3000 고정
 - **답변 저장 구조**: 체크리스트 답변은 `{ main: 'yes'|'no', conditional: { fieldId: value } }` 형태
 - **sub_questions 키 규칙**: `conditional` 딕셔너리에 `sq_id` 또는 `parent_sq_id_child_id` 형태로 저장

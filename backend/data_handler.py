@@ -225,6 +225,7 @@ def create_person_from_email(data: dict) -> dict:
     parsed = parse_email(body, milestone=1)
     extracted = parsed.get("extracted_data", {})
 
+    import re as _re
     company = (
         extracted.get("company")
         or extracted.get("company_name")
@@ -233,10 +234,16 @@ def create_person_from_email(data: dict) -> dict:
     )
     name = extracted.get("name") or data.get("sender_name", "") or "미확인"
 
+    # 담당 프로젝트 추출
+    project_match = _re.search(r'(?:담당\s*프로젝트|프로젝트명?)\s*[:：]\s*([^\n\r]+)', body)
+    project_name = project_match.group(1).strip() if project_match else ""
+
     person_id = _generate_person_id()
     now = _now_str()
     person = {
         "id": person_id,
+        "project_name": project_name,
+        "person_status": "active",
         "basic_info": {
             "company": company,
             "name": name,

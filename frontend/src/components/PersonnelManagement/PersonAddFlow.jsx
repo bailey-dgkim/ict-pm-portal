@@ -1,4 +1,5 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
+import axios from 'axios';
 import { milestoneApi } from '../../api/personnelApi';
 import ProgressBar from './ProgressBar';
 import MilestoneNavigation from './MilestoneNavigation';
@@ -21,27 +22,28 @@ function normalizePerson(rawPerson) {
   };
 }
 
-function resolveStep(personData, milestone) {
-  const MS_KEYS = [null, 'milestone_1_hkim', 'milestone_2_access_card', 'milestone_3_srms'];
-  const STEP_COUNTS = [0, 2, 3, 3];
-  const msData = personData[MS_KEYS[milestone]] || {};
-  for (let s = 1; s <= STEP_COUNTS[milestone]; s++) {
-    if (msData[`step_${s}`]?.status === 'in_progress') return s;
-  }
-  return 1;
-}
 
 const InitForm = ({ onCreated }) => {
+  const [projects, setProjects] = useState([]);
+  const [projectName, setProjectName] = useState('');
   const [company, setCompany] = useState('');
   const [name, setName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    axios.get('/api/projects').then(res => {
+      const list = res.data.projects || [];
+      setProjects(list);
+    }).catch(() => {});
+  }, []);
+
   const handleSubmit = async () => {
+    if (!projectName.trim()) { setError('프로젝트를 선택하세요.'); return; }
     if (!company.trim() || !name.trim()) { setError('회사명과 이름을 모두 입력하세요.'); return; }
     setLoading(true); setError('');
     try {
-      const res = await milestoneApi.init({ company: company.trim(), name: name.trim() });
+      const res = await milestoneApi.init({ company: company.trim(), name: name.trim(), project_name: projectName.trim() });
       onCreated(res.data.person);
     } catch (e) {
       setError(e.response?.data?.detail || e.message || '초기화 오류가 발생했습니다.');
@@ -60,9 +62,34 @@ const InitForm = ({ onCreated }) => {
           </div>
         </div>
         <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
+
+          {/* 프로젝트 선택 (필수) */}
+          <div>
+            <label className="form-label required">프로젝트명</label>
+            {projects.length === 0 ? (
+              <div style={{ background: '#FFF8C5', border: '1px solid #D4A017', borderRadius: 6, padding: '10px 14px', fontSize: 12, color: '#7D4E00' }}>
+                등록된 프로젝트가 없습니다.{' '}
+                <a href="/process" style={{ color: '#0969DA', fontWeight: 600 }}>
+                  → 업무 프로세스에서 프로젝트를 먼저 등록하세요
+                </a>
+              </div>
+            ) : (
+              <select
+                className="form-input"
+                value={projectName}
+                onChange={e => setProjectName(e.target.value)}
+              >
+                <option value="">프로젝트를 선택하세요</option>
+                {projects.map(p => (
+                  <option key={p.id} value={p.name}>{p.name}</option>
+                ))}
+              </select>
+            )}
+          </div>
+
           <div>
             <label className="form-label required">회사명</label>
-            <input className="form-input" value={company} onChange={e => setCompany(e.target.value)} onKeyDown={onKey} placeholder="협력사 회사명을 입력하세요" autoFocus />
+            <input className="form-input" value={company} onChange={e => setCompany(e.target.value)} onKeyDown={onKey} placeholder="협력사 회사명을 입력하세요" />
           </div>
           <div>
             <label className="form-label required">이름</label>
@@ -74,8 +101,8 @@ const InitForm = ({ onCreated }) => {
             </div>
           )}
           <button
-            onClick={handleSubmit} disabled={loading}
-            style={{ padding: '10px', color: 'white', fontWeight: 700, borderRadius: 6, border: 'none', cursor: loading ? 'not-allowed' : 'pointer', background: loading ? '#999' : '#1F4E78', fontSize: 13 }}
+            onClick={handleSubmit} disabled={loading || projects.length === 0}
+            style={{ padding: '10px', color: 'white', fontWeight: 700, borderRadius: 6, border: 'none', cursor: (loading || projects.length === 0) ? 'not-allowed' : 'pointer', background: (loading || projects.length === 0) ? '#999' : '#1F4E78', fontSize: 13 }}
           >
             {loading ? '등록 중...' : '등록 시작 →'}
           </button>
@@ -128,35 +155,36 @@ const CompletionScreen = ({ personData, onAddNew }) => {
 
 const PersonAddFlow = () => {
   const [personData, setPersonData] = useState(null);
-  const [navMilestone, setNavMilestone] = useState(null);
+  const [activeMilestone, setActiveMilestone] = useState(1);
+  const [activeStep, setActiveStep] = useState(1);
 
   const handleCreated = useCallback((rawPerson) => {
-    setPersonData(normalizePerson(rawPerson));
-    setNavMilestone(null);
+    const nd = normalizePerson(rawPerson);
+    setPersonData(nd);
+    setActiveMilestone(nd.current_milestone || 1);
+    setActiveStep(nd.current_step || 1);
   }, []);
 
   const handleAdvance = useCallback((rawPerson) => {
-    setPersonData(normalizePerson(rawPerson));
-    setNavMilestone(null);
+    const nd = normalizePerson(rawPerson);
+    setPersonData(nd);
+    setActiveMilestone(nd.current_milestone || 1);
+    setActiveStep(nd.current_step || 1);
   }, []);
 
-  const handleMilestoneClick = useCallback((ms) => { setNavMilestone(ms); }, []);
+  const handleStepClick = useCallback((ms, step) => {
+    setActiveMilestone(ms);
+    setActiveStep(step);
+  }, []);
 
   const handleAddNew = useCallback(() => {
     setPersonData(null);
-    setNavMilestone(null);
+    setActiveMilestone(1);
+    setActiveStep(1);
   }, []);
 
   if (!personData) return <InitForm onCreated={handleCreated} />;
   if (personData.progress_rate === 100) return <CompletionScreen personData={personData} onAddNew={handleAddNew} />;
-
-  const activeMilestone = navMilestone || personData.current_milestone || 1;
-  let activeStep;
-  if (navMilestone && navMilestone !== personData.current_milestone) {
-    activeStep = resolveStep(personData, navMilestone);
-  } else {
-    activeStep = personData.current_step || 1;
-  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -166,18 +194,20 @@ const PersonAddFlow = () => {
         currentMilestone={personData.current_milestone}
       />
       <MilestoneNavigation
-        currentMilestone={activeMilestone}
-        currentStep={activeStep}
+        activeMilestone={activeMilestone}
+        activeStep={activeStep}
         milestoneStatus={personData.milestone_status}
-        onMilestoneClick={handleMilestoneClick}
+        onStepClick={handleStepClick}
         personData={personData}
-      />
-      <MilestoneContent
-        personId={personData.id}
-        personData={personData}
-        milestone={activeMilestone}
-        step={activeStep}
-        onAdvance={handleAdvance}
+        renderContent={(ms, step) => (
+          <MilestoneContent
+            personId={personData.id}
+            personData={personData}
+            milestone={ms}
+            step={step}
+            onAdvance={handleAdvance}
+          />
+        )}
       />
     </div>
   );

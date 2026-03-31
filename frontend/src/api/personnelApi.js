@@ -3,6 +3,7 @@ import axios from 'axios';
 export const personApi = {
   getAll: () => axios.get('/api/persons'),
   getById: (id) => axios.get(`/api/persons/${id}`),
+  updateDepartureStatus: (id, data) => axios.put(`/api/persons/${id}/departure-status`, data),
 };
 
 export const milestoneApi = {
@@ -20,4 +21,11 @@ export const milestoneApi = {
   updateM3S1: (personId, data) => axios.post(`/api/persons/${personId}/milestone/3/step/1`, data),
   updateM3S2: (personId, data) => axios.post(`/api/persons/${personId}/milestone/3/step/2`, data),
   updateM3S3: (personId, data) => axios.post(`/api/persons/${personId}/milestone/3/step/3`, data),
+};
+
+export const pendingEmailApi = {
+  getPending: () => axios.get('/api/m1/pending-emails'),
+  confirm: (id) => axios.post(`/api/m1/confirm-email/${id}`),
+  reject: (id) => axios.delete(`/api/m1/pending-emails/${id}`),
+  submit: (data) => axios.post('/api/m1/incoming-email', data),
 };

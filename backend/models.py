@@ -71,6 +71,34 @@ class AiTriageUpdateRequest(BaseModel):
 class InitPersonRequest(BaseModel):
     company: str
     name: str
+    project_name: Optional[str] = ""   # 신규: 소속 프로젝트명
+
+
+class UpdatePersonStatusRequest(BaseModel):
+    """퇴소 진행상황 업데이트"""
+    person_status: str                          # active | departure_pending | departed
+    departure_progress: Optional[str] = ""      # 신청완료 | 승인대기 | 처리중 | 완료
+
+
+class LLMSummarizeRequest(BaseModel):
+    """M1: 이메일/파일 내용 LLM 요약"""
+    content: str            # 요약할 텍스트 (이메일 본문 또는 파일 내용)
+    source_label: Optional[str] = ""   # 출처 표시용 레이블
+
+
+class M1ConsentDocRequest(BaseModel):
+    """M1-2: 개인정보동의서 보관위치 저장"""
+    consent_doc_location: str
+
+
+class IncomingEmailRequest(BaseModel):
+    """Power Automate → 이메일 감지 수신"""
+    subject: str
+    body: str
+    sender_name: Optional[str] = ""
+    sender_email: Optional[str] = ""
+    received_at: Optional[str] = ""
+    email_type: Optional[str] = "투입"
 
 
 class ParseEmailRequest(BaseModel):
@@ -149,3 +177,48 @@ class PersonFromEmailRequest(BaseModel):
 class M1Step1SimpleRequest(BaseModel):
     """HKIM 입력 완료 확인 (단순 체크)"""
     uploaded_to_system: bool = False
+
+
+# ── Activity Expense Models ──────────────────────────────────────────────────
+
+class ActivityExpenseRequest(BaseModel):
+    sequence: int
+    department: str = "판매시스템PM팀"
+    department_code: str = "101YKLA"
+    manager: str = "김정기"
+    employee_id: str = "6427338"
+    project_name: str
+    purpose: str        # 사용목적: 식사 / 다과 / 교통비
+    expense_type: str   # 유형: 식사 / 다과 / 교통비
+    attendees: str
+    date: str           # YYYY-MM-DD
+    card_number: str = "4025-9610-8116-7500"
+    approval_number: str
+    location: str
+    amount: int
+    memo: str = ""
+
+
+# ── 다중 실적 제출 모델 ───────────────────────────────────────────────────────
+
+class ActivityExpenseItem(BaseModel):
+    """단건 실적 항목 (다중 제출 시 리스트로 묶임)"""
+    purpose: str
+    expense_type: str
+    attendees: str
+    date: str                               # YYYY-MM-DD
+    card_number: str = "4025-9610-8116-7500"
+    approval_number: str
+    location: str
+    amount: int
+    memo: str = ""
+
+
+class ActivityExpenseSubmitRequest(BaseModel):
+    """다중 실적 제출 요청"""
+    department: str = "판매시스템PM팀"
+    department_code: str = "101YKLA"
+    manager: str = "김정기"
+    employee_id: str = "6427338"
+    project_name: str
+    items: List[ActivityExpenseItem]        # 1개 이상

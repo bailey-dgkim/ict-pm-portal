@@ -1,29 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
+import axios from 'axios';
 import { milestoneApi } from '../../api/personnelApi';
+import EmailUploadSection from './EmailUploadSection';
+import AutoParsingDisplay from './AutoParsingDisplay';
 import InfoEditForm from './InfoEditForm';
 import ChecklistSection from './ChecklistSection';
 import ConfirmationSection from './ConfirmationSection';
 import NotificationSection from './NotificationSection';
 
 
-const ACCESS_CARD_FIELDS = [
-  { key: 'company_name', label: '회사명', required: true, placeholder: '출입증 표시 회사명' },
-  { key: 'name', label: '이름', required: true, placeholder: '성명' },
-  { key: 'nationality', label: '국적', type: 'select', required: true,
-    options: ['한국', '미국', '중국', '일본', '기타'] },
-  { key: 'gender', label: '성별', type: 'select', required: true,
-    options: ['남', '여'] },
-  { key: 'birth_date', label: '생년월일', type: 'date', required: true },
-  { key: 'email', label: '이메일', type: 'email', required: true, placeholder: 'example@company.com' },
-  { key: 'phone', label: '전화번호', required: true, placeholder: '010-0000-0000' },
-  { key: 'access_type', label: '출입구분', type: 'select', required: true,
-    options: ['상시', '기간제', '임시'] },
-  { key: 'period_start', label: '기간 시작', type: 'date', required: true },
-  { key: 'period_end', label: '기간 종료', type: 'date', required: true },
-  { key: 'purpose', label: '출입 목적', required: true, placeholder: '업무 목적', span: 2 },
-  { key: 'access_areas', label: '출입 지역 (다중선택)', type: 'areas', required: true },
-  { key: 'signature', label: '서명 (신청자)', placeholder: '신청자 이름' },
-];
 
 const SRMS_PERSON_FIELDS = [
   { key: 'company_name', label: '회사명', required: true },
@@ -145,12 +130,106 @@ const SourceEmailViewer = ({ sourceEmail }) => {
   );
 };
 
+// ── LLM 드롭존 (M1S1 전용) ───────────────────────────────────────────────────
+const LLMDropzone = ({ personId, initialSummary, onSummaryReady }) => {
+  const [dragging, setDragging]   = useState(false);
+  const [summary, setSummary]     = useState(initialSummary || '');
+  const [loading, setLoading]     = useState(false);
+  const [error, setError]         = useState('');
+
+  const runSummarize = useCallback(async (content, label) => {
+    setLoading(true); setError('');
+    try {
+      const res = await axios.post(`/api/persons/${personId}/llm-summarize`, { content, source_label: label });
+      setSummary(res.data.summary);
+      onSummaryReady?.(res.data.summary);
+    } catch (e) {
+      setError(e.response?.data?.detail || 'AI 요약 실패: ' + e.message);
+    } finally { setLoading(false); }
+  }, [personId, onSummaryReady]);
+
+  const onDrop = useCallback(async (e) => {
+    e.preventDefault(); setDragging(false);
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    const text = await file.text();
+    runSummarize(text, file.name);
+  }, [runSummarize]);
+
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 }}>
+      {/* 좌: 드롭존 */}
+      <div
+        onDragOver={e => { e.preventDefault(); setDragging(true); }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={onDrop}
+        onClick={() => document.getElementById(`file-input-${personId}`).click()}
+        style={{
+          border: `2px dashed ${dragging ? '#0969DA' : '#D0D7DE'}`,
+          borderRadius: 8, padding: '20px 14px', textAlign: 'center',
+          background: dragging ? '#EFF6FF' : '#FAFAFA',
+          cursor: 'pointer', transition: 'all 150ms',
+        }}
+      >
+        <div style={{ fontSize: 26, marginBottom: 6 }}>📂</div>
+        <div style={{ fontSize: 12, fontWeight: 600, color: '#24292F' }}>파일을 드롭하거나 클릭</div>
+        <div style={{ fontSize: 11, color: '#57606A', marginTop: 4 }}>txt / csv / xlsx · LLM이 자동 요약합니다</div>
+        <input
+          id={`file-input-${personId}`}
+          type="file"
+          accept=".txt,.csv,.xlsx,.xls,.docx,.pdf"
+          style={{ display: 'none' }}
+          onChange={async e => {
+            const f = e.target.files[0];
+            if (f) { const text = await f.text(); runSummarize(text, f.name); }
+          }}
+        />
+      </div>
+
+      {/* 우: 요약 결과 */}
+      <div style={{
+        border: '1px solid #D0D7DE', borderRadius: 8,
+        padding: 14, background: '#fff', minHeight: 100,
+        display: 'flex', flexDirection: 'column',
+      }}>
+        <div style={{ fontSize: 11, fontWeight: 600, color: '#57606A', marginBottom: 6 }}>AI 요약 결과</div>
+        {loading && <div style={{ fontSize: 12, color: '#0969DA' }}>⏳ Claude가 분석 중...</div>}
+        {error  && <div style={{ fontSize: 11, color: '#D1242F' }}>{error}</div>}
+        {!loading && !error && summary && (
+          <div style={{ fontSize: 12, color: '#24292F', lineHeight: 1.7, whiteSpace: 'pre-wrap', flex: 1 }}>{summary}</div>
+        )}
+        {!loading && !error && !summary && (
+          <div style={{ fontSize: 12, color: '#aaa', textAlign: 'center', marginTop: 16 }}>
+            파일을 드롭하면 요약이 표시됩니다
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
 const M1S1Content = ({ personId, personData, onAdvance }) => {
   const sourceEmail = personData?.full_data?.basic_info?.source_email || null;
   const alreadyDone = personData?.full_data?.milestone_1_hkim?.step_1?.status === 'completed';
+  const existingSummary = personData?.full_data?.llm_summary || '';
   const [uploaded, setUploaded] = useState(alreadyDone);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [aiSummary, setAiSummary] = useState(existingSummary);
+
+  // 이메일 본문으로 AI 요약 (버튼)
+  const handleSummarizeEmail = async () => {
+    if (!sourceEmail?.body) return;
+    try {
+      const res = await axios.post(`/api/persons/${personId}/llm-summarize`, {
+        content: sourceEmail.body,
+        source_label: sourceEmail.subject || '이메일',
+      });
+      setAiSummary(res.data.summary);
+    } catch (e) {
+      setError('AI 요약 실패: ' + (e.response?.data?.detail || e.message));
+    }
+  };
 
   const handleSave = async () => {
     if (!uploaded) { setError('"실제 시스템 입력 완료"를 체크해주세요.'); return; }
@@ -163,29 +242,81 @@ const M1S1Content = ({ personId, personData, onAdvance }) => {
 
   return (
     <div>
-      <p style={{ fontSize: 12, color: '#666', marginBottom: 12 }}>
-        아래 이메일 내용을 참고하여 <strong>HKIM 시스템</strong>에 직접 정보를 입력하세요.
-      </p>
+      {/* HKIM 링크 */}
+      <div style={{ marginBottom: 14, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <p style={{ fontSize: 12, color: '#666', margin: 0 }}>
+          아래 이메일 내용을 참고하여{' '}
+          <a
+            href="https://scaportal.hmg-corp.io/SPI/sso/self/login"
+            target="_blank" rel="noopener noreferrer"
+            style={{ color: '#0969DA', fontWeight: 700, textDecoration: 'none' }}
+          >
+            HKIM 시스템 ↗
+          </a>
+          에 직접 정보를 입력하세요.
+        </p>
+        {sourceEmail?.body && (
+          <button
+            onClick={handleSummarizeEmail}
+            style={{
+              padding: '4px 12px', fontSize: 11, background: '#0969DA',
+              color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer', fontWeight: 600,
+            }}
+          >
+            ✨ AI 요약 생성
+          </button>
+        )}
+      </div>
+
+      {/* AI 요약 결과 표시 */}
+      {aiSummary && (
+        <div style={{
+          background: '#DDF4FF', border: '1px solid #54AEFF', borderRadius: 8,
+          padding: '12px 16px', marginBottom: 14,
+        }}>
+          <div style={{ fontSize: 11, fontWeight: 600, color: '#0969DA', marginBottom: 6 }}>AI 요약</div>
+          <div style={{ fontSize: 12, color: '#24292F', lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>{aiSummary}</div>
+        </div>
+      )}
+
+      {/* 이메일 원문 */}
       <SourceEmailViewer sourceEmail={sourceEmail} />
+
+      {/* 파일 드롭존 (LLM) */}
+      <div style={{ marginBottom: 14 }}>
+        <div style={{ fontSize: 11, fontWeight: 600, color: '#57606A', marginBottom: 8 }}>
+          첨부파일로 AI 요약 (선택)
+        </div>
+        <LLMDropzone
+          personId={personId}
+          initialSummary=""
+          onSummaryReady={s => setAiSummary(s)}
+        />
+      </div>
+
       <UploadConfirmRow checked={uploaded} onChange={setUploaded} />
       {error && <p style={{ color: '#E74C3C', fontSize: 12, marginTop: 8 }}>{error}</p>}
-      <NextButton onClick={handleSave} disabled={!uploaded} saving={saving} />
+      <NextButton onClick={handleSave} saving={saving} />
     </div>
   );
 };
 
-const M1S2Content = ({ personId, onAdvance }) => {
+const M1S2Content = ({ personId, personData, onAdvance }) => {
   const [kept, setKept] = useState(null);
+  const [docLocation, setDocLocation] = useState(personData?.full_data?.consent_doc_location || '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   const handleNext = async () => {
     if (kept !== true) return;
+    if (!docLocation.trim()) { setError('개인정보동의서 보관 위치를 입력해주세요.'); return; }
     setSaving(true); setError('');
     try {
+      // 동의서 위치 먼저 저장
+      await axios.put(`/api/persons/${personId}/consent-doc`, { consent_doc_location: docLocation.trim() });
       const res = await milestoneApi.updateM1S2(personId, { original_kept: true });
       onAdvance(res.data.person);
-    } catch (e) { setError(e.message); } finally { setSaving(false); }
+    } catch (e) { setError(e.response?.data?.detail || e.message); } finally { setSaving(false); }
   };
 
   return (
@@ -196,39 +327,92 @@ const M1S2Content = ({ personId, onAdvance }) => {
         value={kept} onChange={setKept}
         yesLabel="예, 보관 완료 (Y)" noLabel="아직 미보관 (N)"
       />
+
+      {/* 보관 위치 입력 필드 (Y 선택 시 표시) */}
+      {kept === true && (
+        <div style={{
+          marginTop: 14, padding: '14px 16px',
+          background: '#F6F8FA', border: '1px solid #D0D7DE', borderRadius: 8,
+        }}>
+          <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#24292F', marginBottom: 8 }}>
+            📁 개인정보동의서 보관 위치 <span style={{ color: '#D1242F' }}>*</span>
+          </label>
+          <input
+            className="form-input"
+            value={docLocation}
+            onChange={e => setDocLocation(e.target.value)}
+            placeholder="예: \\공유드라이브\협력사관리\2026\프로젝트A\동의서"
+            style={{ fontSize: 12 }}
+          />
+          <div style={{ fontSize: 11, color: '#57606A', marginTop: 6 }}>
+            공유 드라이브 경로, 클라우드 링크, 시스템 URL 등 어디에 저장했는지 기입하세요.
+          </div>
+        </div>
+      )}
+
       {error && <p style={{ color: '#E74C3C', fontSize: 12, marginTop: 8 }}>{error}</p>}
-      <NextButton onClick={handleNext} disabled={kept !== true} saving={saving} completeLabel="마일즈스톤 1 완료 →" />
+      <NextButton onClick={handleNext} saving={saving} completeLabel="마일즈스톤 1 완료 →" />
     </div>
   );
 };
 
 const M2S1Content = ({ personId, personData, onAdvance }) => {
-  const saved = personData?.full_data?.milestone_2_access_card?.step_1?.access_card_data || {};
-  const bi = personData?.full_data?.basic_info || {};
-  const [values, setValues] = useState({ nationality: '한국', gender: '남', access_areas: [], company_name: bi.company || '', name: bi.name || '', ...saved });
-  const [parseStatus, setParseStatus] = useState(null);
-  const [uploaded, setUploaded] = useState(false);
+  const sourceEmail = personData?.full_data?.basic_info?.source_email || null;
+  const llmSummary  = personData?.full_data?.llm_summary || '';
+  const alreadyDone = personData?.full_data?.milestone_2_access_card?.step_1?.status === 'completed';
+  const [uploaded, setUploaded] = useState(alreadyDone);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   const handleSave = async () => {
-    if (!values.access_type || !values.period_start || !values.period_end) { setError('출입구분, 기간은 필수 항목입니다.'); return; }
     if (!uploaded) { setError('"실제 시스템 입력 완료"를 체크해주세요.'); return; }
     setSaving(true); setError('');
     try {
-      const res = await milestoneApi.updateM2S1(personId, { access_card_data: values, uploaded_to_system: true });
+      const res = await milestoneApi.updateM2S1(personId, { uploaded_to_system: true });
       onAdvance(res.data.person);
     } catch (e) { setError(e.message); } finally { setSaving(false); }
   };
 
   return (
     <div>
-      <EmailUploadSection personId={personId} milestone={2} onParsed={(data, status) => { setParseStatus(status); setValues(v => ({ ...v, ...Object.fromEntries(Object.entries(data).filter(([, val]) => val !== undefined)) })); }} />
-      {parseStatus && <AutoParsingDisplay fieldsStatus={parseStatus} confidence={Object.values(parseStatus).filter(v => v === 'extracted').length / Object.values(parseStatus).length * 100 | 0} fieldLabels={{ access_type: '출입구분', period_start: '시작일', period_end: '종료일' }} />}
-      <InfoEditForm fields={ACCESS_CARD_FIELDS} values={values} onChange={(k, v) => setValues(p => ({ ...p, [k]: v }))} />
+      {/* HKASS 링크 */}
+      <p style={{ fontSize: 12, color: '#666', marginBottom: 12 }}>
+        아래 인원정보를 참고하여{' '}
+        <a
+          href="https://hkass.hmckmc.co.kr/main.do"
+          target="_blank" rel="noopener noreferrer"
+          style={{ color: '#8E44AD', fontWeight: 700, textDecoration: 'none' }}
+        >
+          출입증 발급 시스템 ↗
+        </a>
+        에서 직접 정보를 입력하세요.
+      </p>
+
+      {/* M1 AI 요약 결과 표시 */}
+      {llmSummary ? (
+        <div style={{
+          background: '#DDF4FF', border: '1px solid #54AEFF', borderRadius: 8,
+          padding: '12px 16px', marginBottom: 14,
+        }}>
+          <div style={{ fontSize: 11, fontWeight: 600, color: '#0969DA', marginBottom: 6 }}>
+            M1에서 추출된 인원 정보 (참고용)
+          </div>
+          <div style={{ fontSize: 12, color: '#24292F', lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>{llmSummary}</div>
+        </div>
+      ) : (
+        <div style={{
+          background: '#FFF8C5', border: '1px solid #D4A017', borderRadius: 8,
+          padding: '10px 14px', marginBottom: 14, fontSize: 12, color: '#7D4E00',
+        }}>
+          M1 단계에서 AI 요약을 완료하면 인원정보가 여기에 표시됩니다.
+        </div>
+      )}
+
+      {/* 이메일 원문 */}
+      <SourceEmailViewer sourceEmail={sourceEmail} />
       <UploadConfirmRow checked={uploaded} onChange={setUploaded} />
       {error && <p style={{ color: '#E74C3C', fontSize: 12, marginTop: 8 }}>{error}</p>}
-      <NextButton onClick={handleSave} disabled={!uploaded} saving={saving} />
+      <NextButton onClick={handleSave} saving={saving} />
     </div>
   );
 };
@@ -258,7 +442,7 @@ const M2S2Content = ({ personId, personData, onAdvance }) => {
     <div>
       <ChecklistSection title="서약서 & 결재 체크리스트" items={CHECKLIST_M2S2} values={checks} onChange={(k, v) => setChecks(c => ({ ...c, [k]: v }))} requiredAll />
       {error && <p style={{ color: '#E74C3C', fontSize: 12, marginTop: 8 }}>{error}</p>}
-      <NextButton onClick={handleNext} disabled={!allDone} saving={saving} />
+      <NextButton onClick={handleNext} saving={saving} />
     </div>
   );
 };
@@ -291,7 +475,7 @@ const M3S1Content = ({ personId, onAdvance }) => {
         noBlocked noBlockedMessage="SRMS에서 프로젝트를 먼저 생성한 후 다시 돌아오세요."
       />
       {error && <p style={{ color: '#E74C3C', fontSize: 12, marginTop: 8 }}>{error}</p>}
-      <NextButton onClick={handleNext} disabled={exists !== true} saving={saving} />
+      <NextButton onClick={handleNext} saving={saving} />
     </div>
   );
 };
@@ -322,7 +506,7 @@ const M3S2Content = ({ personId, personData, onAdvance }) => {
       <InfoEditForm fields={SRMS_PERSON_FIELDS} values={values} onChange={(k, v) => setValues(p => ({ ...p, [k]: v }))} />
       <UploadConfirmRow checked={uploaded} onChange={setUploaded} />
       {error && <p style={{ color: '#E74C3C', fontSize: 12, marginTop: 8 }}>{error}</p>}
-      <NextButton onClick={handleSave} disabled={!uploaded} saving={saving} />
+      <NextButton onClick={handleSave} saving={saving} />
     </div>
   );
 };
@@ -349,7 +533,7 @@ const M3S3Content = ({ personId, personData, onAdvance }) => {
       <InfoEditForm fields={SRMS_PC_FIELDS} values={values} onChange={(k, v) => setValues(p => ({ ...p, [k]: v }))} />
       <UploadConfirmRow checked={uploaded} onChange={setUploaded} />
       {error && <p style={{ color: '#E74C3C', fontSize: 12, marginTop: 8 }}>{error}</p>}
-      <NextButton onClick={handleSave} disabled={!uploaded} saving={saving} completeLabel="🎉 모든 마일즈스톤 완료" />
+      <NextButton onClick={handleSave} saving={saving} completeLabel="🎉 모든 마일즈스톤 완료" />
     </div>
   );
 };

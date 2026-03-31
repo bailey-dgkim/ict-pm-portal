@@ -90,6 +90,13 @@ class Person(Base):
     created_at        = Column(Text)
     updated_at        = Column(Text)
 
+    # ── 신규 필드 ──────────────────────────────────────────────
+    project_name         = Column(Text)                       # 소속 프로젝트명
+    person_status        = Column(Text, default="active")     # active | departure_pending | departed
+    departure_progress   = Column(Text)                       # 신청완료 | 승인대기 | 처리중 | 완료
+    consent_doc_location = Column(Text)                       # 개인정보동의서 보관 위치
+    llm_summary          = Column(Text)                       # M1 AI 요약 결과
+
     milestones = relationship(
         "Milestone", back_populates="person",
         cascade="all, delete-orphan",
