@@ -148,16 +148,27 @@ ict-pm-portal/
 - **[개념 이름]**: [한 줄 설명] + [왜 오늘 이게 필요했는지]
 ```
 
-### 2. git add + commit + push (자동 실행)
-개발일지 파일 포함하여 커밋 후 사내 GitLab으로 push:
+### 2. ERD 업데이트 (`docs/ERD.md`)
+DB 스키마가 바뀌었으면 (`db_models.py` 변경 여부 확인):
+- `docs/ERD.md` 상단 **버전 이력** 테이블에 행 추가 (버전 올리기, 날짜, 변경 내용)
+- ERD 다이어그램에서 추가/수정/삭제된 테이블·컬럼 반영
+- 변경 없으면 이 단계 생략
+
+### 3. 개발일지 스타일 안내
+개발일지는 **백엔드를 막 배우기 시작한 PM 입장**에서 작성한다:
+- 프론트엔드 변경분 / 백엔드 변경분 분리해서 기술
+- 시도한 것들 — 실패한 것, 성공한 것 모두 기록 (삽질 기록 필수)
+- 오류 발생 → 원인 → 해결 과정을 초심자도 이해할 수 있게 쉽게 설명
+- AI agent가 한 일을 이해 못하고 끌려가지 않도록, 핵심 개념과 이유를 반드시 설명
+
+### 4. git add + commit + push (자동 실행)
+개발일지 + ERD 파일 포함하여 커밋 후 사내 GitLab으로 push:
 ```cmd
 cd /d "C:\Users\7278946\ict-pm-portal"
-git add [변경 파일들] 개발일지/YYYY-MM-DD.md
+git add [변경 파일들] 개발일지/YYYY-MM-DD.md docs/ERD.md
 git commit -m "feat: [작업 내용 요약]"
 git push company main
 ```
-
-> push 전 백엔드 포트(8003)로 재시작: `cd backend && python -m uvicorn main:app --reload --port 8003`
 
 > push 대상: `company` (사내 GitLab, `gitlab.hmc.co.kr`) — 사내망에서 사용 가능
 > GitHub(`origin`)은 사내망 HTTPS 차단됨
