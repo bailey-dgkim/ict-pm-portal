@@ -23,3 +23,6 @@ nohup.out
 # OS
 .DS_Store
 Thumbs.db
+
+# 중첩된 구버전 클론 (ict-pm-portal 폴더 안에 실수로 clone된 것)
+ict-pm-portal/
