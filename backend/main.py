@@ -12,7 +12,8 @@ from urllib.parse import quote
 
 from fastapi import FastAPI, HTTPException, Body
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import StreamingResponse, FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from models import (
     CreateProjectRequest, UpdateProjectRequest, AddRiskRequest,
@@ -57,11 +58,16 @@ async def startup():
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://localhost:3001"],
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# React 빌드 파일 서빙
+BUILD_DIR = Path(__file__).parent.parent / "frontend" / "build"
+if BUILD_DIR.exists():
+    app.mount("/static", StaticFiles(directory=BUILD_DIR / "static"), name="static")
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -282,11 +288,15 @@ async def confirm_pending_email(email_id: str):
     entry = confirm_email(email_id)
     if not entry:
         raise HTTPException(404, "Pending email not found")
+    # LLM으로 이메일 파싱해서 이름·회사 등 정확하게 추출
+    llm_data = await _llm_parse_email(entry["body"], 1) or {}
+    if llm_data.get("__not_personnel__"):
+        llm_data = {}
     person = create_person_from_email({
         "subject": entry["subject"], "body": entry["body"],
         "sender_name": entry["sender_name"], "sender_email": entry["sender_email"],
         "received_at": entry["received_at"], "email_type": entry["email_type"],
-    })
+    }, llm_data=llm_data)
     return {"person": person}
 
 
@@ -523,8 +533,8 @@ def _call_claude_sync(api_key: str, prompt: str, base_url: str = "") -> str:
     endpoint = f"{base_url.rstrip('/')}/v1/messages" if base_url else "https://api.anthropic.com/v1/messages"
 
     payload = _json.dumps({
-        "model": "claude-haiku-4-5-20251001",
-        "max_tokens": 512,
+        "model": "claude-sonnet-4-6",
+        "max_tokens": 2048,
         "messages": [{"role": "user", "content": prompt}],
     }).encode("utf-8")
 
@@ -565,30 +575,55 @@ async def _llm_parse_email(email_content: str, milestone_num: int) -> dict | Non
     ms = _MS_FIELDS.get(milestone_num, _MS_FIELDS[3])
     field_lines = '\n'.join(f'  "{k}": {_json.dumps(v, ensure_ascii=False)}' for k, v in ms['labels'].items())
 
-    prompt = f"""아래는 협력사 인원 투입 관련 이메일 내용입니다.
-표 형태(| 구분), 일반 텍스트, 혼합 형태 모두 가능합니다.
-내용을 읽고 아래 JSON 필드에 맞는 값을 찾아 채워주세요.
+    prompt = f"""당신은 사내 IT PM 업무 보조 AI입니다.
+아래 이메일이 협력사(외주) 인원 투입/등록 요청 이메일인지 먼저 판단하고,
+맞다면 요청된 필드를 추출해 JSON으로 응답하세요.
 
-추출할 필드 (JSON key: 설명):
+[협력사 인원 이메일 판단 기준]
+- 특정 인원의 이름·소속·연락처 등 개인정보가 포함되어 있고
+- 사내 시스템 등록, 출입증 발급, 계정 신청, 업무 투입 등의 목적이 있으면 해당
+
+[응답 형식 — JSON만, 코드블록 없이]
+{{
+  "is_personnel_email": true 또는 false,
+  "reason": "판단 근거 한 줄",
+  [아래 추출 필드들]
+}}
+
+[추출할 필드 (JSON key: 설명)]
 {field_lines}
 
-규칙:
-- 찾을 수 없는 필드는 null
-- birth_date는 반드시 YYYY-MM-DD 형식으로 변환
-- phone은 반드시 010-XXXX-XXXX 형식으로 변환
+[규칙]
+- is_personnel_email이 false이면 나머지 필드는 모두 null로 응답
+- 이메일에서 찾을 수 없는 필드는 null
+- 이름·회사명이 여럿이면 업무 투입 대상자(신청 주체 아님) 기준으로 추출
+- birth_date는 YYYY-MM-DD 형식으로 변환
+- phone은 010-XXXX-XXXX 형식으로 변환
 - 값 앞뒤 공백·특수문자 제거
-- JSON만 응답 (설명·마크다운 없이)
+- JSON만 응답 (설명·마크다운·코드블록 없이)
 
-이메일 내용:
+[이메일 내용]
 ---
 {email_content[:4000]}
 ---"""
 
     try:
         raw = await asyncio.to_thread(_call_claude_sync, api_key, prompt, base_url)
-        json_match = re.search(r'\{.*\}', raw, re.DOTALL)
-        if json_match:
-            return _json.loads(json_match.group())
+        # 코드블록(```json ... ```) 안의 JSON 우선 시도
+        code_match = re.search(r'```(?:json)?\s*(\{.*?\})\s*```', raw, re.DOTALL)
+        if code_match:
+            parsed = _json.loads(code_match.group(1))
+        else:
+            json_match = re.search(r'\{.*\}', raw, re.DOTALL)
+            if not json_match:
+                return None
+            parsed = _json.loads(json_match.group())
+        # 인원 정보 이메일이 아니라고 LLM이 판단한 경우
+        if not parsed.get('is_personnel_email', True):
+            return {'__not_personnel__': True}
+        parsed.pop('is_personnel_email', None)
+        parsed.pop('reason', None)
+        return parsed
     except Exception as e:
         print(f"[LLM parse] 실패: {e}")
     return None
@@ -608,6 +643,18 @@ async def parse_email_endpoint(person_id: str, milestone_num: int, body: dict = 
 
     # LLM 파싱 시도
     llm_data = await _llm_parse_email(email_content, milestone_num)
+
+    if llm_data and llm_data.get('__not_personnel__'):
+        return {
+            "person": person,
+            "extracted_data": {},
+            "confidence": 0,
+            "fields_status": {k: 'missing' for k in result_keys},
+            "total_fields": len(result_keys),
+            "extracted_count": 0,
+            "parse_mode": "llm",
+            "not_personnel": True,
+        }
 
     if llm_data:
         extracted = {k: v for k, v in llm_data.items() if v is not None and str(v).strip()}
@@ -666,10 +713,35 @@ async def update_draft(triage_id: str, req: AiTriageUpdateRequest):
 
 @app.post("/api/ai-triage/submit/{triage_id}", status_code=200)
 async def submit(triage_id: str):
+    import os, asyncio
     item = load_triage(triage_id)
     if not item:
         raise HTTPException(404, "Triage not found")
     result = run_triage(item.get("answers", {}))
+
+    # LLM으로 PRD 초안 품질 개선 (API 키 있을 때만)
+    api_key = os.getenv("ANTHROPIC_AUTH_TOKEN") or os.getenv("CLAUDE_API_KEY", "")
+    base_url = os.getenv("ANTHROPIC_BASE_URL", "")
+    if api_key:
+        try:
+            enhance_prompt = f"""당신은 IT 프로젝트 PRD(제품요구사항문서) 전문가입니다.
+아래 AI 도입 검토 초안을 읽고, 실무에서 바로 쓸 수 있도록 더 구체적이고 명확하게 다듬어 주세요.
+초안의 구조([요구사항], [리스크&대응], [데이터&보안], [평가/테스트], [운영])는 유지하되,
+각 섹션을 실무자가 바로 이해하고 실행할 수 있는 수준으로 보완해 주세요.
+
+프로젝트명: {item.get('title', '')}
+리스크 등급: {result.get('risk_level', '')}
+
+[원본 초안]
+{result.get('prd_text', '')}
+
+위 초안을 개선한 PRD 본문만 출력하세요. (앞뒤 설명 없이)"""
+            enhanced = await asyncio.to_thread(_call_claude_sync, api_key, enhance_prompt, base_url)
+            if enhanced.strip():
+                result["prd_text"] = enhanced.strip()
+        except Exception as e:
+            print(f"[Triage LLM enhance] 실패, rule engine 결과 사용: {e}")
+
     item = submit_triage(triage_id, result)
     return {"item": item}
 
@@ -758,7 +830,17 @@ async def send_email_endpoint(req: ActivityExpenseSubmitRequest):
         raise HTTPException(500, str(e))
 
 
+# React Router를 위한 catch-all (API 라우트 이외 모든 경로 → index.html)
+@app.get("/")
+@app.get("/{full_path:path}")
+async def serve_react(full_path: str = ""):
+    index = BUILD_DIR / "index.html"
+    if BUILD_DIR.exists() and index.exists():
+        return FileResponse(index)
+    raise HTTPException(404, "프론트엔드 빌드 파일이 없습니다. npm run build를 먼저 실행하세요.")
+
+
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("main:app", host="0.0.0.0", port=8001, reload=True)
+    uvicorn.run("main:app", host="0.0.0.0", port=8012, reload=False)
 

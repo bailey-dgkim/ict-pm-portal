@@ -279,6 +279,16 @@ const M1S1Content = ({ personId, personData, onAdvance }) => {
         </div>
       )}
 
+      {/* AI 자동 채움 — HKIM 입력 항목 추출 */}
+      <EmailUploadSection
+        personId={personId}
+        milestone={1}
+        onParsed={(data) => {
+          // M1은 외부 시스템(HKIM)에 직접 입력하므로 폼 자동 채움 없음
+          // 추출 결과는 EmailUploadSection 내부 UI에서 참고용으로 표시됨
+        }}
+      />
+
       {/* 이메일 원문 */}
       <SourceEmailViewer sourceEmail={sourceEmail} />
 
@@ -407,6 +417,15 @@ const M2S1Content = ({ personId, personData, onAdvance }) => {
           M1 단계에서 AI 요약을 완료하면 인원정보가 여기에 표시됩니다.
         </div>
       )}
+
+      {/* AI 자동 채움 — 출입증 입력 항목 추출 */}
+      <EmailUploadSection
+        personId={personId}
+        milestone={2}
+        onParsed={(data) => {
+          // M2도 외부 시스템(출입증)에 직접 입력하므로 폼 자동 채움 없음
+        }}
+      />
 
       {/* 이메일 원문 */}
       <SourceEmailViewer sourceEmail={sourceEmail} />

@@ -89,7 +89,7 @@ const PersonnelList = ({ onExitClick }) => {
   const [persons, setPersons] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all'); // all | active | departure_pending | departed
+  const [statusFilter, setStatusFilter] = useState('active_all'); // active_all | active | departure_pending | departed
   const [departureModal, setDepartureModal] = useState(null); // person object
 
   const fetchPersons = () => {
@@ -103,7 +103,10 @@ const PersonnelList = ({ onExitClick }) => {
 
   const filtered = persons.filter(p => {
     const matchSearch = p.name?.includes(search) || p.company?.includes(search) || p.project_name?.includes(search);
-    const matchStatus = statusFilter === 'all' || p.person_status === statusFilter;
+    const matchStatus =
+      statusFilter === 'active_all' ? p.person_status !== 'departed' :
+      statusFilter === 'all'        ? true :
+      p.person_status === statusFilter;
     return matchSearch && matchStatus;
   });
 
@@ -127,7 +130,7 @@ const PersonnelList = ({ onExitClick }) => {
       {/* Stats */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
         {[
-          { label: '전체', value: stats.total, color: '#1F4E78', key: 'all' },
+          { label: '전체(퇴소제외)', value: stats.active + stats.departure_pending, color: '#1F4E78', key: 'active_all' },
           { label: '재직 중', value: stats.active, color: '#27AE60', key: 'active' },
           { label: '퇴소 진행', value: stats.departure_pending, color: '#D1242F', key: 'departure_pending' },
           { label: '퇴소 완료', value: stats.departed, color: '#57606A', key: 'departed' },

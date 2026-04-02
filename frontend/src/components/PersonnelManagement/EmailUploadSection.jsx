@@ -1,13 +1,21 @@
 import React, { useState } from 'react';
 import { milestoneApi } from '../../api/personnelApi';
 
-const FIELD_LABELS_MS3 = {
-  company_name: '회사명',
+const FIELD_LABELS = {
+  // MS1 (HKIM)
   name: '성명',
+  company: '소속회사',
   phone: '연락처',
-  external_email: '외부이메일',
+  email: '이메일',
   birth_date: '생년월일',
   position: '직급',
+  department: '부서',
+  // MS2 (출입증)
+  gender: '성별',
+  nationality: '국적',
+  // MS3 (SRMS)
+  company_name: '회사명',
+  external_email: '외부이메일',
 };
 
 /**
@@ -27,7 +35,11 @@ const EmailUploadSection = ({ personId, milestone, onParsed }) => {
     setResult(null);
     try {
       const res = await milestoneApi.parseEmail(personId, emailText, milestone);
-      const { extracted_data, fields_status, parse_mode, confidence } = res.data;
+      const { extracted_data, fields_status, parse_mode, confidence, not_personnel } = res.data;
+      if (not_personnel) {
+        setError('협력사 인원 정보 이메일이 아닌 것 같습니다. 다른 이메일을 붙여넣어 주세요.');
+        return;
+      }
       setResult({ extracted_data, fields_status, parse_mode, confidence });
       if (onParsed) onParsed(extracted_data, fields_status, confidence);
       setOpen(false); // 파싱 완료 후 접기
@@ -192,7 +204,7 @@ const ResultSummary = ({ fieldsStatus, extractedData, isLLM, onReparse }) => {
       {extracted.length > 0 && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: missing.length > 0 ? 8 : 0 }}>
           {extracted.map(([key]) => {
-            const label = FIELD_LABELS_MS3[key] || key;
+            const label = FIELD_LABELS[key] || key;
             const val = extractedData[key] || '';
             return (
               <div key={key} style={{
@@ -219,7 +231,7 @@ const ResultSummary = ({ fieldsStatus, extractedData, isLLM, onReparse }) => {
               fontSize: 11, padding: '2px 7px', borderRadius: 4,
               background: '#FFF8C5', border: '1px solid #F0C040', color: '#7D4E00',
             }}>
-              {FIELD_LABELS_MS3[key] || key}
+              {FIELD_LABELS[key] || key}
             </span>
           ))}
         </div>

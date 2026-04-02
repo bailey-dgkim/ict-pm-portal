@@ -446,11 +446,13 @@ def delete_person(person_id: str) -> bool:
         return True
 
 
-def create_person_from_email(data: dict) -> dict:
+def create_person_from_email(data: dict, llm_data: dict = None) -> dict:
     from utils.email_parser import parse_email
     body   = data.get("body", "")
     parsed = parse_email(body, milestone=1)
-    extracted = parsed.get("extracted_data", {})
+    regex_extracted = parsed.get("extracted_data", {})
+    # LLM 데이터 우선, 없으면 정규식 fallback
+    extracted = {**regex_extracted, **(llm_data or {})}
 
     import re as _re
     company = (

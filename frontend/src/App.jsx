@@ -70,6 +70,10 @@ const PortalLayout = () => {
 
   // 30초마다 pending 이메일 폴링
   useEffect(() => {
+    // localStorage에 저장된 dismiss 목록 불러오기
+    const dismissed = JSON.parse(localStorage.getItem('dismissedEmailIds') || '[]');
+    dismissed.forEach(id => shownIdsRef.current.add(id));
+
     const poll = async () => {
       try {
         const res = await axios.get('/api/m1/pending-emails');
@@ -77,6 +81,10 @@ const PortalLayout = () => {
         const newEmail = emails.find(e => !shownIdsRef.current.has(e.id));
         if (newEmail) {
           shownIdsRef.current.add(newEmail.id);
+          // dismiss 목록 localStorage에 저장 (최대 50개 유지)
+          const saved = JSON.parse(localStorage.getItem('dismissedEmailIds') || '[]');
+          const updated = [...new Set([...saved, newEmail.id])].slice(-50);
+          localStorage.setItem('dismissedEmailIds', JSON.stringify(updated));
           setPendingAlert(newEmail);
         }
       } catch {}
