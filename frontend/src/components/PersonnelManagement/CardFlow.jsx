@@ -130,24 +130,41 @@ const ConditionalContent = ({ cond, answers, stepId, setExtra }) => {
         </>
       )}
 
-      {type === 'button' && (
-        <>
-          {message && <InfoBox type="info" message={message} />}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <button
-              onClick={() => {}}
-              style={{
-                padding: '8px 20px', borderRadius: 6,
-                background: '#3498DB', color: 'white',
-                border: 'none', fontSize: 13, fontWeight: 600, cursor: 'pointer',
-              }}
-            >
-              {buttonLabel || '실행하기'}
-            </button>
-            <span style={{ fontSize: 11, color: '#999' }}>(기능 준비 중)</span>
-          </div>
-        </>
-      )}
+      {type === 'button' && (() => {
+        const sentKey = `${stepId}_btn_sent`;
+        const sent = answers[sentKey];
+        const person = answers.person;
+        const handleEmailClick = () => {
+          if (cond.emailTo) {
+            const name = person?.name || '';
+            const company = person?.company || '';
+            const subject = encodeURIComponent(`[퀵서비스 신청] ${name} (${company}) PC 반출`);
+            const body = encodeURIComponent(
+              `안녕하세요.\n\n퇴소 처리 중인 협력사 인원의 PC 반출 퀵서비스를 신청합니다.\n\n인원: ${name} (${company})\n\n감사합니다.`
+            );
+            window.open(`mailto:${cond.emailTo}?subject=${subject}&body=${body}`);
+            setExtra(sentKey, true);
+          }
+        };
+        return (
+          <>
+            {message && <InfoBox type="info" message={message} />}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <button
+                onClick={handleEmailClick}
+                style={{
+                  padding: '8px 20px', borderRadius: 6,
+                  background: sent ? '#27AE60' : '#3498DB', color: 'white',
+                  border: 'none', fontSize: 13, fontWeight: 600, cursor: 'pointer',
+                }}
+              >
+                {sent ? '✓ 발송 완료' : (buttonLabel || '실행하기')}
+              </button>
+              {sent && <span style={{ fontSize: 11, color: '#27AE60', fontWeight: 600 }}>이메일 클라이언트가 열렸습니다.</span>}
+            </div>
+          </>
+        );
+      })()}
     </div>
   );
 };
@@ -321,12 +338,21 @@ const CompletionScreen = ({ title, stepCount, onReset }) => (
  *   initialPerson : person object (optional, pre-selects person and skips to step 2)
  */
 const CardFlow = ({ title, icon, steps, initialPerson }) => {
+  const storageKey = `cardflow_${title}`;
+
   const [persons, setPersons] = useState([]);
-  const [currentIdx, setCurrentIdx] = useState(0);
-  const [answers, setAnswers] = useState({});
+  const [currentIdx, setCurrentIdx] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(storageKey))?.currentIdx || 0; }
+    catch { return 0; }
+  });
+  const [answers, setAnswers] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(storageKey))?.answers || {}; }
+    catch { return {}; }
+  });
   const [showAll, setShowAll] = useState(false);
   const [done, setDone] = useState(false);
   const [expandedInList, setExpandedInList] = useState(steps[0]?.id || null);
+  const [savedToast, setSavedToast] = useState(false);
 
   useEffect(() => {
     personApi.getAll()
@@ -343,6 +369,16 @@ const CardFlow = ({ title, icon, steps, initialPerson }) => {
       setDone(false);
     }
   }, [initialPerson, steps]);
+
+  // 자동 저장
+  useEffect(() => {
+    localStorage.setItem(storageKey, JSON.stringify({ answers, currentIdx }));
+  }, [answers, currentIdx, storageKey]);
+
+  // 완료 시 저장 데이터 삭제
+  useEffect(() => {
+    if (done) localStorage.removeItem(storageKey);
+  }, [done, storageKey]);
 
   const setAnswer = useCallback((stepId, val) => {
     setAnswers(prev => ({ ...prev, [stepId]: val }));
@@ -367,10 +403,17 @@ const CardFlow = ({ title, icon, steps, initialPerson }) => {
   const isLastStep = currentIdx === steps.length - 1;
 
   const handleReset = () => {
+    localStorage.removeItem(storageKey);
     setDone(false);
     setAnswers({});
     setCurrentIdx(0);
     setExpandedInList(steps[0]?.id || null);
+  };
+
+  const handleManualSave = () => {
+    localStorage.setItem(storageKey, JSON.stringify({ answers, currentIdx }));
+    setSavedToast(true);
+    setTimeout(() => setSavedToast(false), 2000);
   };
 
   if (done) {
@@ -386,22 +429,35 @@ const CardFlow = ({ title, icon, steps, initialPerson }) => {
         background: '#2C3E50', borderRadius: 6, color: 'white',
       }}>
         <div style={{ fontWeight: 700, fontSize: 14 }}>{icon} {title}</div>
-        <label style={{
-          display: 'flex', alignItems: 'center', gap: 7,
-          cursor: 'pointer', fontSize: 12, color: 'rgba(255,255,255,0.8)',
-          userSelect: 'none',
-        }}>
-          <input
-            type="checkbox"
-            checked={showAll}
-            onChange={e => {
-              setShowAll(e.target.checked);
-              if (e.target.checked) setExpandedInList(steps[currentIdx]?.id || null);
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <label style={{
+            display: 'flex', alignItems: 'center', gap: 7,
+            cursor: 'pointer', fontSize: 12, color: 'rgba(255,255,255,0.8)',
+            userSelect: 'none',
+          }}>
+            <input
+              type="checkbox"
+              checked={showAll}
+              onChange={e => {
+                setShowAll(e.target.checked);
+                if (e.target.checked) setExpandedInList(steps[currentIdx]?.id || null);
+              }}
+              style={{ width: 14, height: 14, accentColor: '#3498DB', cursor: 'pointer' }}
+            />
+            여러 질문 한 화면에 보기
+          </label>
+          <button
+            onClick={handleManualSave}
+            style={{
+              padding: '4px 12px', borderRadius: 4, fontSize: 11, fontWeight: 600,
+              background: savedToast ? '#27AE60' : 'rgba(255,255,255,0.15)',
+              color: 'white', border: '1px solid rgba(255,255,255,0.3)',
+              cursor: 'pointer', transition: 'background 0.2s',
             }}
-            style={{ width: 14, height: 14, accentColor: '#3498DB', cursor: 'pointer' }}
-          />
-          여러 질문 한 화면에 보기
-        </label>
+          >
+            {savedToast ? '✓ 저장됨' : '임시 저장'}
+          </button>
+        </div>
       </div>
 
       {/* ── Progress summary ── */}

@@ -46,6 +46,7 @@ const STEPS = [
         type: 'button',
         message: '퀵서비스 이용 시 담당 이메일 발송이 필요합니다.',
         buttonLabel: '이메일 송부하기',
+        emailTo: 'donggun.kim@hyundai.com',
       },
       visit: {
         type: 'select',

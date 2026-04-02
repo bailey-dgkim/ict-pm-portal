@@ -199,6 +199,106 @@ const ChecklistItem = ({ item, answer = {}, onAnswerChange, expanded, onToggle, 
             </div>
           )}
 
+          {/* Actions (e.g. C01_10 개발규모 산정 링크 버튼) */}
+          {item.actions && item.actions.length > 0 && (
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
+              {item.actions.map(action => (
+                action.url ? (
+                  <a
+                    key={action.id}
+                    href={action.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: 'inline-flex', alignItems: 'center', gap: 4,
+                      height: 30, padding: '0 14px',
+                      borderRadius: 6, border: '1px solid #0969DA',
+                      background: '#EFF6FF', color: '#0969DA',
+                      fontSize: 12, fontWeight: 600,
+                      textDecoration: 'none', cursor: 'pointer',
+                      fontFamily: FONT,
+                    }}
+                  >
+                    🔗 {action.label}
+                  </a>
+                ) : (
+                  <span
+                    key={action.id}
+                    style={{
+                      display: 'inline-flex', alignItems: 'center', gap: 4,
+                      height: 30, padding: '0 14px',
+                      borderRadius: 6, border: '1px solid #D0D7DE',
+                      background: '#F6F8FA', color: '#57606A',
+                      fontSize: 12, fontWeight: 600,
+                      fontFamily: FONT,
+                    }}
+                  >
+                    🔗 {action.label}
+                  </span>
+                )
+              ))}
+            </div>
+          )}
+
+          {/* investment_review_checklist (C01_12 ICT 투자심의 조건 표) */}
+          {item.investment_review_checklist && (() => {
+            const irc = item.investment_review_checklist;
+            const sections = [
+              { key: '심의_대상',   label: '심의 대상',    color: '#D1242F', bg: '#FFEBE6' },
+              { key: '서면심의_대상', label: '서면심의 대상', color: '#CF6C00', bg: '#FFF8C5' },
+              { key: '심의_미대상', label: '심의 미대상',   color: '#1A7F37', bg: '#DAFBE1' },
+            ];
+            return (
+              <div style={{
+                border: '1px solid #D0D7DE', borderRadius: 6,
+                overflow: 'hidden', marginBottom: 16, fontSize: 12,
+              }}>
+                {sections.map(({ key, label, color, bg }) =>
+                  irc[key] ? (
+                    <div key={key}>
+                      <div style={{
+                        background: bg, color, fontWeight: 700,
+                        padding: '6px 12px', fontSize: 11,
+                        borderBottom: '1px solid #D0D7DE',
+                      }}>
+                        {label}
+                      </div>
+                      <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                        <tbody>
+                          {irc[key].map((row, idx) => (
+                            <tr
+                              key={row.id}
+                              style={{ borderBottom: idx < irc[key].length - 1 ? '1px solid #F0F2F4' : 'none' }}
+                            >
+                              <td style={{
+                                padding: '6px 12px', color: '#24292F', lineHeight: 1.5,
+                              }}>
+                                {row.label}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : null
+                )}
+                {irc['전사심의_기준'] && (
+                  <div style={{
+                    background: '#F6F8FA', borderTop: '1px solid #D0D7DE',
+                    padding: '6px 12px', color: '#57606A', fontSize: 11,
+                  }}>
+                    <strong>전사심의 기준</strong>{'  '}
+                    {Object.entries(irc['전사심의_기준']).map(([company, criterion]) => (
+                      <span key={company} style={{ marginRight: 12 }}>
+                        {company}: {criterion}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
           {/* Sub-questions (always before Y/N) */}
           {hasSubQuestions && (
             <div style={{ marginBottom: 14 }}>

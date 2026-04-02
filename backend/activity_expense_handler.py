@@ -201,7 +201,9 @@ def send_expense_email(meta: dict, items: list) -> dict:
     password = os.getenv("SMTP_PASSWORD", "")
     use_tls  = os.getenv("SMTP_USE_TLS", "true").lower() == "true"
     if not host:
-        raise ValueError("SMTP_HOST 환경변수가 설정되지 않았습니다. backend/.env 파일을 확인하세요.")
+        raise ValueError("SMTP_HOST가 설정되지 않았습니다. backend/.env 파일을 확인하세요.")
+    if not password:
+        raise ValueError("SMTP_PASSWORD가 설정되지 않았습니다. backend/.env 파일을 확인하세요.")
     date_str = items[0]["date"].replace("-", "")
     filename = f"PM활동비_{meta['manager']}_{date_str}.xlsx"
     excel_buf = generate_expense_excel(meta, items)

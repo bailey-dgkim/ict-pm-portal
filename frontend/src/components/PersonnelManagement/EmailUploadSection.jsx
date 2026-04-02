@@ -21,7 +21,7 @@ const FIELD_LABELS = {
 /**
  * 이메일 내용 붙여넣기 → Claude가 읽고 이해 → 폼 자동 채움
  */
-const EmailUploadSection = ({ personId, milestone, onParsed }) => {
+const EmailUploadSection = ({ personId, milestone, onParsed, label, hint }) => {
   const [emailText, setEmailText] = useState('');
   const [parsing, setParsing] = useState(false);
   const [result, setResult] = useState(null); // { extracted_data, fields_status, parse_mode }
@@ -82,7 +82,7 @@ const EmailUploadSection = ({ personId, milestone, onParsed }) => {
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <span>{result ? '✅' : '✨'}</span>
           <span style={{ fontSize: 13, fontWeight: 700 }}>
-            {result ? `AI 자동 채움 완료 (${extractedCount}/${totalCount}개 항목)` : 'AI 자동 채움'}
+            {result ? `${label || 'AI 자동 채움'} 완료 (${extractedCount}/${totalCount}개 항목)` : (label || 'AI 자동 채움')}
           </span>
           {result && (
             <span style={{
@@ -105,8 +105,10 @@ const EmailUploadSection = ({ personId, milestone, onParsed }) => {
         }}>
           {!result && (
             <p style={{ fontSize: 12, color: '#57606A', margin: '0 0 10px' }}>
-              이메일 내용을 그대로 붙여넣으세요. AI가 읽고 아래 폼을 자동으로 채워드립니다.<br />
-              <span style={{ color: '#888' }}>표 형태, 일반 텍스트, 혼합 형태 모두 가능합니다.</span>
+              {hint
+                ? <>이메일 내용을 그대로 붙여넣으세요. AI가 항목을 추출합니다.<br /><span style={{ color: '#888' }}>표 형태, 일반 텍스트, 혼합 형태 모두 가능합니다.</span></>
+                : <>이메일 내용을 그대로 붙여넣으세요. AI가 읽고 아래 폼을 자동으로 채워드립니다.<br /><span style={{ color: '#888' }}>표 형태, 일반 텍스트, 혼합 형태 모두 가능합니다.</span></>
+              }
             </p>
           )}
 
@@ -183,6 +185,7 @@ const EmailUploadSection = ({ personId, milestone, onParsed }) => {
           fieldsStatus={result.fields_status}
           extractedData={result.extracted_data}
           isLLM={isLLM}
+          hint={hint}
           onReparse={() => setOpen(true)}
         />
       )}
@@ -190,7 +193,7 @@ const EmailUploadSection = ({ personId, milestone, onParsed }) => {
   );
 };
 
-const ResultSummary = ({ fieldsStatus, extractedData, isLLM, onReparse }) => {
+const ResultSummary = ({ fieldsStatus, extractedData, isLLM, hint, onReparse }) => {
   const fields = Object.entries(fieldsStatus);
   const extracted = fields.filter(([, v]) => v === 'extracted');
   const missing = fields.filter(([, v]) => v === 'missing');
@@ -234,6 +237,16 @@ const ResultSummary = ({ fieldsStatus, extractedData, isLLM, onReparse }) => {
               {FIELD_LABELS[key] || key}
             </span>
           ))}
+        </div>
+      )}
+
+      {hint && (
+        <div style={{
+          marginTop: 10, padding: '8px 12px', borderRadius: 6,
+          background: '#FFF9C4', border: '1px solid #F0C040',
+          fontSize: 12, color: '#7D4E00', fontWeight: 600,
+        }}>
+          ✏️ {hint}
         </div>
       )}
 

@@ -157,6 +157,7 @@ const InputTab = () => {
   const [emailModal, setEmailModal] = useState(false);
   const [sending, setSending] = useState(false);
   const [lastSubmitReq, setLastSubmitReq] = useState(null);
+  const [smtpError, setSmtpError] = useState('');
   const [budgetAlert, setBudgetAlert] = useState('');
   const [monthlySummary, setMonthlySummary] = useState({});
 
@@ -255,12 +256,13 @@ const InputTab = () => {
   const handleSendSmtp = async () => {
     if (!lastSubmitReq) return;
     setSending(true);
+    setSmtpError('');
     try {
       await activityExpenseApi.sendEmail(lastSubmitReq);
       showToast('이메일이 발송되었습니다.');
       setEmailModal(false);
     } catch (e) {
-      showToast('발송 실패: ' + (e.response?.data?.detail || e.message || ''));
+      setSmtpError(e.response?.data?.detail || e.message || '알 수 없는 오류');
     } finally {
       setSending(false);
     }
@@ -340,12 +342,15 @@ const InputTab = () => {
                 {sending ? '⏳ 발송 중...' : '📨 Outlook으로 즉시 발송 (권장)'}
               </div>
               <div style={{ fontSize: 11, color: '#57606A' }}>첨부파일 포함해 자동 발송됩니다.</div>
+              <div style={{ fontSize: 11, color: '#D4A017', marginTop: 4 }}>
+                ⚠️ 백엔드가 실행 중인 PC의 Outlook이 열립니다. 다른 PC에서 접속 중이라면 주의하세요.
+              </div>
             </div>
 
             <div
               style={{
                 border: '1px solid #D0D7DE', borderRadius: 6, padding: '12px 14px',
-                marginBottom: 16, cursor: sending ? 'not-allowed' : 'pointer',
+                cursor: sending ? 'not-allowed' : 'pointer',
                 background: sending ? '#f6f8fa' : '#fff',
               }}
               onClick={!sending ? handleSendSmtp : undefined}
@@ -353,13 +358,23 @@ const InputTab = () => {
               <div style={{ fontSize: 13, fontWeight: 600, color: '#24292F', marginBottom: 3 }}>
                 ⚡ SMTP 즉시 발송
               </div>
-              <div style={{ fontSize: 11, color: '#57606A' }}>backend/.env에 SMTP 설정 시 자동 발송됩니다.</div>
+              <div style={{ fontSize: 11, color: '#57606A' }}>backend/.env에 SMTP_HOST, SMTP_PASSWORD 설정이 필요합니다.</div>
             </div>
+
+            {smtpError && (
+              <div style={{
+                marginTop: 8, marginBottom: 8, padding: '10px 14px', borderRadius: 6,
+                background: '#FFEBE9', border: '1px solid #FFCECB',
+                fontSize: 12, color: '#D1242F', lineHeight: 1.6,
+              }}>
+                ⚠️ 발송 실패: {smtpError}
+              </div>
+            )}
 
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
               <button
                 className="btn-secondary"
-                onClick={() => { setEmailModal(false); }}
+                onClick={() => { setEmailModal(false); setSmtpError(''); }}
                 disabled={sending}
               >
                 취소

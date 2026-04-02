@@ -279,23 +279,22 @@ const M1S1Content = ({ personId, personData, onAdvance }) => {
         </div>
       )}
 
-      {/* AI 자동 채움 — HKIM 입력 항목 추출 */}
+      {/* 이메일 텍스트 파싱 — HKIM 입력 항목 추출 (참고용) */}
       <EmailUploadSection
         personId={personId}
         milestone={1}
-        onParsed={(data) => {
-          // M1은 외부 시스템(HKIM)에 직접 입력하므로 폼 자동 채움 없음
-          // 추출 결과는 EmailUploadSection 내부 UI에서 참고용으로 표시됨
-        }}
+        label="이메일 텍스트 파싱"
+        hint="위 정보를 참고하여 HKIM 시스템에 직접 입력하세요."
+        onParsed={() => {}}
       />
 
       {/* 이메일 원문 */}
       <SourceEmailViewer sourceEmail={sourceEmail} />
 
-      {/* 파일 드롭존 (LLM) */}
+      {/* 첨부파일 분석 (LLM) */}
       <div style={{ marginBottom: 14 }}>
         <div style={{ fontSize: 11, fontWeight: 600, color: '#57606A', marginBottom: 8 }}>
-          첨부파일로 AI 요약 (선택)
+          📂 첨부파일 분석 (선택)
         </div>
         <LLMDropzone
           personId={personId}
@@ -418,13 +417,13 @@ const M2S1Content = ({ personId, personData, onAdvance }) => {
         </div>
       )}
 
-      {/* AI 자동 채움 — 출입증 입력 항목 추출 */}
+      {/* 이메일 텍스트 파싱 — 출입증 입력 항목 추출 (참고용) */}
       <EmailUploadSection
         personId={personId}
         milestone={2}
-        onParsed={(data) => {
-          // M2도 외부 시스템(출입증)에 직접 입력하므로 폼 자동 채움 없음
-        }}
+        label="이메일 텍스트 파싱"
+        hint="위 정보를 참고하여 출입증 발급 시스템에 직접 입력하세요."
+        onParsed={() => {}}
       />
 
       {/* 이메일 원문 */}

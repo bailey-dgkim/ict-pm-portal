@@ -1,48 +1,26 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useLocation } from 'react-router-dom';
 
-const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif';
-
 const PAGE_TITLES = {
-  '/':           '대시보드',
-  '/process':    '업무 프로세스 관리',
-  '/personnel':  '인원 관리',
-  '/environment':'개발환경 관리',
-  '/ai-triage':  'AI 의사결정 프레임',
-};
-
-const IconBtn = ({ icon, title, onClick }) => {
-  const [hovered, setHovered] = useState(false);
-  return (
-    <button
-      onClick={onClick}
-      title={title}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      style={{
-        width: 32, height: 32, borderRadius: 6,
-        border: 'none',
-        background: hovered ? '#F6F8FA' : 'transparent',
-        cursor: 'pointer',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        fontSize: 15, color: '#57606A',
-        transition: 'background 150ms ease-out',
-        fontFamily: FONT,
-      }}
-    >
-      {icon}
-    </button>
-  );
+  '/':                '홈',
+  '/process':         '업무 프로세스',
+  '/personnel':       '인원 관리',
+  '/environment':     '개발환경 관리',
+  '/ai-triage':       'AI 의사결정',
+  '/activity-expense':'활동비 관리',
 };
 
 const TopNavigation = ({ onMenuToggle }) => {
   const location = useLocation();
   const pageTitle = Object.entries(PAGE_TITLES)
-    .filter(([p]) => location.pathname.startsWith(p))
-    .sort((a, b) => b[0].length - a[0].length)[0]?.[1] || '대시보드';
+    .filter(([p]) => location.pathname === '/' ? p === '/' : location.pathname.startsWith(p) && p !== '/')
+    .sort((a, b) => b[0].length - a[0].length)[0]?.[1] || '홈';
 
   return (
-    <header className="portal-topnav" style={{ fontFamily: FONT }}>
+    <header
+      className="portal-topnav"
+      style={{ fontFamily: "'Inter', -apple-system, sans-serif" }}
+    >
       {/* Mobile hamburger */}
       <button
         className="sidebar-toggle"
@@ -50,7 +28,7 @@ const TopNavigation = ({ onMenuToggle }) => {
         aria-label="메뉴 열기"
         style={{
           width: 32, height: 32, border: 'none', background: 'transparent',
-          cursor: 'pointer', fontSize: 16, color: '#57606A',
+          cursor: 'pointer', fontSize: 16, color: '#71717A',
           display: 'none', alignItems: 'center', justifyContent: 'center',
           marginRight: 8, flexShrink: 0,
         }}
@@ -58,45 +36,25 @@ const TopNavigation = ({ onMenuToggle }) => {
         ☰
       </button>
 
-      {/* Brand */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-        <div style={{
-          width: 24, height: 24, borderRadius: 6,
-          background: '#0969DA',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: 13,
-        }}>
-          🏢
-        </div>
-        <span style={{ fontSize: 14, fontWeight: 700, color: '#24292F' }}>
-          ICT PM PORTAL
-        </span>
+      {/* Page title breadcrumb */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <span style={{ fontSize: 12, color: '#A1A1AA' }}>ICT PM Portal</span>
+        <span style={{ fontSize: 12, color: '#D4D4D8' }}>/</span>
+        <span style={{ fontSize: 12, fontWeight: 500, color: '#3F3F46' }}>{pageTitle}</span>
       </div>
-
-      {/* Divider + current page */}
-      <div style={{
-        width: 1, height: 16, background: '#E8E8E8', margin: '0 12px', flexShrink: 0,
-      }} />
-      <span style={{ fontSize: 13, color: '#57606A', fontWeight: 400 }}>
-        {pageTitle}
-      </span>
 
       {/* Spacer */}
       <div style={{ flex: 1 }} />
 
-      {/* Right actions */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-        <IconBtn icon="🔍" title="검색" />
-        <IconBtn icon="🔔" title="알림" />
-        <div style={{ width: 1, height: 20, background: '#E8E8E8', margin: '0 6px' }} />
-        {/* Profile avatar */}
+      {/* Right — avatar */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <div style={{
           width: 28, height: 28, borderRadius: '50%',
-          background: '#0969DA',
+          background: 'linear-gradient(135deg, #5E6AD2 0%, #8B8FE8 100%)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontSize: 11, fontWeight: 700, color: 'white',
-          cursor: 'pointer', flexShrink: 0,
-          userSelect: 'none',
+          cursor: 'pointer', flexShrink: 0, userSelect: 'none',
+          letterSpacing: -0.3,
         }}>
           PM
         </div>

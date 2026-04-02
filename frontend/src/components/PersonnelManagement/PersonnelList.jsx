@@ -138,7 +138,7 @@ const PersonnelList = ({ onExitClick }) => {
           <div
             key={s.label}
             className="card"
-            onClick={() => setStatusFilter(statusFilter === s.key ? 'all' : s.key)}
+            onClick={() => setStatusFilter(statusFilter === s.key ? 'active_all' : s.key)}
             style={{
               textAlign: 'center', padding: '14px 16px', cursor: 'pointer',
               border: statusFilter === s.key ? `2px solid ${s.color}` : '1px solid #D0D7DE',
