@@ -35,7 +35,7 @@ from db_crud import (
     create_project, load_project, save_project, load_all_projects,
     delete_project, project_to_summary, add_risk_to_project,
     save_checklist_answers, get_checklist_answers,
-    create_person, load_person, update_person, load_all_persons, person_to_summary,
+    create_person, load_person, update_person, load_all_persons, delete_person, person_to_summary,
     create_person_from_email,
     create_triage_draft, load_triage, update_triage_draft,
     submit_triage, load_all_triages, triage_to_summary,
@@ -227,12 +227,12 @@ async def llm_summarize(person_id: str, req: LLMSummarizeRequest):
     if not person:
         raise HTTPException(404, "Person not found")
 
-    import os, httpx
-    api_key = os.getenv("CLAUDE_API_KEY", "")
+    import os, asyncio
+    api_key = os.getenv("ANTHROPIC_AUTH_TOKEN") or os.getenv("CLAUDE_API_KEY", "")
+    base_url = os.getenv("ANTHROPIC_BASE_URL", "")
 
     if not api_key:
-        # API Key 없으면 Mock 응답
-        summary = f"[AI 요약 미리보기] Claude API Key가 설정되지 않았습니다. backend/.env에 CLAUDE_API_KEY를 추가하면 실제 요약이 제공됩니다.\n\n입력 내용 길이: {len(req.content)}자"
+        summary = f"[AI 요약 미리보기] API Key가 설정되지 않았습니다. backend/.env에 ANTHROPIC_AUTH_TOKEN을 추가하면 실제 요약이 제공됩니다.\n\n입력 내용 길이: {len(req.content)}자"
     else:
         prompt = f"""다음은 협력사 인원정보 관련 이메일 내용입니다. 핵심 정보를 3-5줄로 한국어 요약해주세요.
 이름, 소속회사, 연락처, 투입예정일, 직책 등 주요 정보를 우선적으로 정리해주세요.
@@ -243,22 +243,7 @@ async def llm_summarize(person_id: str, req: LLMSummarizeRequest):
 
 요약:"""
         try:
-            async with httpx.AsyncClient(timeout=20) as client:
-                resp = await client.post(
-                    "https://api.anthropic.com/v1/messages",
-                    headers={
-                        "x-api-key": api_key,
-                        "anthropic-version": "2023-06-01",
-                        "content-type": "application/json",
-                    },
-                    json={
-                        "model": "claude-haiku-4-5-20251001",
-                        "max_tokens": 1024,
-                        "messages": [{"role": "user", "content": prompt}],
-                    },
-                )
-                resp.raise_for_status()
-                summary = resp.json()["content"][0]["text"].strip()
+            summary = await asyncio.to_thread(_call_claude_sync, api_key, prompt, base_url)
         except Exception as e:
             raise HTTPException(500, f"LLM 요약 실패: {e}")
 
@@ -320,6 +305,13 @@ async def get_person(person_id: str):
     if not person:
         raise HTTPException(404, "Person not found")
     return {"person": person}
+
+
+@app.delete("/api/persons/{person_id}")
+async def delete_person_endpoint(person_id: str):
+    if not delete_person(person_id):
+        raise HTTPException(404, "Person not found")
+    return {"deleted": person_id}
 
 
 # ── M1: HKIM ────────────────────────────────────────────────────────────────
@@ -492,6 +484,116 @@ async def m3_step3(person_id: str, req: M3Step3Request):
 
 # ── Email Parsing ────────────────────────────────────────────────────────────
 
+_MS_FIELDS = {
+    1: {
+        'keys': ['name', 'company', 'phone', 'email', 'birth_date', 'position', 'department'],
+        'desc': 'HKIM 계정 신청 정보',
+        'labels': {
+            'name': '성명', 'company': '소속회사', 'phone': '연락처',
+            'email': '이메일', 'birth_date': '생년월일(YYYY-MM-DD)',
+            'position': '직급', 'department': '부서',
+        },
+    },
+    2: {
+        'keys': ['name', 'company', 'phone', 'birth_date', 'gender', 'nationality'],
+        'desc': '출입증 발급 신청 정보',
+        'labels': {
+            'name': '성명', 'company': '소속회사', 'phone': '연락처',
+            'birth_date': '생년월일(YYYY-MM-DD)', 'gender': '성별', 'nationality': '국적',
+        },
+    },
+    3: {
+        'keys': ['company_name', 'name', 'phone', 'external_email', 'birth_date', 'position'],
+        'desc': 'SRMS 협력사 인원 등록 정보',
+        'labels': {
+            'company_name': '회사명', 'name': '성명', 'phone': '연락처',
+            'external_email': '외부(개인)이메일', 'birth_date': '생년월일(YYYY-MM-DD)',
+            'position': '직급(예: 사원/대리/과장/차장/부장)',
+        },
+    },
+}
+
+def _call_claude_sync(api_key: str, prompt: str, base_url: str = "") -> str:
+    """Claude API 동기 호출 (urllib 사용, asyncio.to_thread에서 실행).
+    base_url: 사내 프록시 URL (미지정 시 공식 API 사용)
+    """
+    import urllib.request, urllib.error, json as _json, ssl
+
+    # Claude SDK 방식: base_url에 /v1/messages 붙이기
+    endpoint = f"{base_url.rstrip('/')}/v1/messages" if base_url else "https://api.anthropic.com/v1/messages"
+
+    payload = _json.dumps({
+        "model": "claude-haiku-4-5-20251001",
+        "max_tokens": 512,
+        "messages": [{"role": "user", "content": prompt}],
+    }).encode("utf-8")
+
+    req = urllib.request.Request(
+        endpoint,
+        data=payload,
+        headers={
+            "x-api-key": api_key,
+            "anthropic-version": "2023-06-01",
+            "content-type": "application/json",
+        },
+        method="POST",
+    )
+    # 사내망 SSL 인증서 검증 오류 대비 — 실패 시 unverified로 재시도
+    for verify in (True, False):
+        try:
+            ctx = ssl.create_default_context() if verify else ssl._create_unverified_context()
+            with urllib.request.urlopen(req, context=ctx, timeout=30) as resp:
+                return _json.loads(resp.read())["content"][0]["text"].strip()
+        except urllib.error.HTTPError as e:
+            raise RuntimeError(f"Claude API {e.code}: {e.read().decode()[:300]}")
+        except Exception:
+            if verify:
+                continue  # SSL 실패 → unverified로 재시도
+            raise
+    return ""
+
+
+async def _llm_parse_email(email_content: str, milestone_num: int) -> dict | None:
+    """Claude API로 이메일에서 구조화된 필드 추출. 실패 시 None 반환."""
+    import os, re, json as _json, asyncio
+
+    api_key = os.getenv("ANTHROPIC_AUTH_TOKEN") or os.getenv("CLAUDE_API_KEY", "")
+    base_url = os.getenv("ANTHROPIC_BASE_URL", "")
+    if not api_key:
+        return None
+
+    ms = _MS_FIELDS.get(milestone_num, _MS_FIELDS[3])
+    field_lines = '\n'.join(f'  "{k}": {_json.dumps(v, ensure_ascii=False)}' for k, v in ms['labels'].items())
+
+    prompt = f"""아래는 협력사 인원 투입 관련 이메일 내용입니다.
+표 형태(| 구분), 일반 텍스트, 혼합 형태 모두 가능합니다.
+내용을 읽고 아래 JSON 필드에 맞는 값을 찾아 채워주세요.
+
+추출할 필드 (JSON key: 설명):
+{field_lines}
+
+규칙:
+- 찾을 수 없는 필드는 null
+- birth_date는 반드시 YYYY-MM-DD 형식으로 변환
+- phone은 반드시 010-XXXX-XXXX 형식으로 변환
+- 값 앞뒤 공백·특수문자 제거
+- JSON만 응답 (설명·마크다운 없이)
+
+이메일 내용:
+---
+{email_content[:4000]}
+---"""
+
+    try:
+        raw = await asyncio.to_thread(_call_claude_sync, api_key, prompt, base_url)
+        json_match = re.search(r'\{.*\}', raw, re.DOTALL)
+        if json_match:
+            return _json.loads(json_match.group())
+    except Exception as e:
+        print(f"[LLM parse] 실패: {e}")
+    return None
+
+
 @app.post("/api/persons/{person_id}/milestone/{milestone_num}/parse-email")
 async def parse_email_endpoint(person_id: str, milestone_num: int, body: dict = Body(...)):
     person = load_person(person_id)
@@ -500,10 +602,35 @@ async def parse_email_endpoint(person_id: str, milestone_num: int, body: dict = 
     email_content = body.get("email_content", "")
     if not email_content.strip():
         raise HTTPException(400, "email_content is required")
-    result = _parse_email(email_content, milestone_num)
+
+    ms = _MS_FIELDS.get(milestone_num, _MS_FIELDS[3])
+    result_keys = ms['keys']
+
+    # LLM 파싱 시도
+    llm_data = await _llm_parse_email(email_content, milestone_num)
+
+    if llm_data:
+        extracted = {k: v for k, v in llm_data.items() if v is not None and str(v).strip()}
+        fields_status = {k: ('extracted' if k in extracted else 'missing') for k in result_keys}
+        parse_mode = 'llm'
+    else:
+        # 정규식 fallback
+        regex_result = _parse_email(email_content, milestone_num)
+        extracted = regex_result['extracted_data']
+        fields_status = regex_result['fields_status']
+        parse_mode = 'regex'
+
+    found = sum(1 for s in fields_status.values() if s == 'extracted')
+    confidence = round(found / len(result_keys) * 100) if result_keys else 0
+
     return {
         "person": person,
-        **result,  # extracted_data, confidence, fields_status, total_fields, extracted_count
+        "extracted_data": extracted,
+        "confidence": confidence,
+        "fields_status": fields_status,
+        "total_fields": len(result_keys),
+        "extracted_count": found,
+        "parse_mode": parse_mode,
     }
 
 

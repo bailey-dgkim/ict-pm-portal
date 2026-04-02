@@ -178,6 +178,7 @@ const PersonnelList = ({ onExitClick }) => {
                 <th>진행률</th>
                 <th>상태 / 퇴소 진행</th>
                 <th style={{ textAlign: 'center' }}>퇴소</th>
+                <th style={{ textAlign: 'center' }}>삭제</th>
               </tr>
             </thead>
             <tbody>
@@ -273,6 +274,30 @@ const PersonnelList = ({ onExitClick }) => {
                         }}
                       >
                         퇴소
+                      </button>
+                    </td>
+
+                    {/* 삭제 버튼 */}
+                    <td style={{ textAlign: 'center' }}>
+                      <button
+                        onClick={() => {
+                          if (!window.confirm(`${p.name} (${p.company}) 인원을 삭제하시겠습니까?\n이 작업은 되돌릴 수 없습니다.`)) return;
+                          axios.delete(`/api/persons/${p.id}`)
+                            .then(() => setPersons(prev => prev.filter(x => x.id !== p.id)))
+                            .catch(e => alert('삭제 실패: ' + (e.response?.data?.detail || e.message)));
+                        }}
+                        style={{
+                          padding: '4px 10px', borderRadius: 4, fontSize: 11, fontWeight: 600,
+                          border: '1px solid #D0D7DE',
+                          background: 'white',
+                          color: '#57606A',
+                          cursor: 'pointer',
+                          whiteSpace: 'nowrap',
+                        }}
+                        onMouseEnter={e => { e.currentTarget.style.borderColor = '#D1242F'; e.currentTarget.style.color = '#D1242F'; }}
+                        onMouseLeave={e => { e.currentTarget.style.borderColor = '#D0D7DE'; e.currentTarget.style.color = '#57606A'; }}
+                      >
+                        삭제
                       </button>
                     </td>
                   </tr>

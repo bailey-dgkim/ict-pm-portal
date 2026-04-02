@@ -7,29 +7,33 @@ from typing import Dict, Any, List
 
 
 # ── 공통 패턴 정의 ─────────────────────────────────────────
+_SEP = r'[\s]*[:：]\s*'        # 일반 구분자
+_SEP_T = r'[\s]*[:：|]\s*'    # 표(|) 포함 구분자
+
 _COMMON = {
     'name': [
-        r'(?:성명|이름|Name|성함)\s*[:：]\s*([가-힣a-zA-Z][\S]*)',
+        r'(?:성명|이름|Name|성함)' + _SEP_T + r'([가-힣a-zA-Z][가-힣a-zA-Z\s]{0,10})',
     ],
     'company': [
-        r'(?:소속\s*회사|회사명|회사|소속|Company|Affiliation)\s*[:：]\s*([^\n\r:：]+)',
+        r'(?:소속\s*회사|회사명|회사|소속|Company|Affiliation)' + _SEP_T + r'([^\n\r:：|]{2,40})',
     ],
     'phone': [
-        r'(?:연락처|전화번호|전화|Mobile|Phone|TEL|HP)\s*[:：]\s*([\d\-\+\(\)\s]{7,20})',
+        r'(?:연락처|전화번호|전화|이동전화|휴대전화|Mobile|Phone|TEL|HP)' + _SEP_T + r'([\d\-\+\(\)\s]{7,20})',
         r'\b(01[016789]-?\d{3,4}-?\d{4})\b',
     ],
     'email': [
-        r'(?:이메일|E[-\s]?mail|메일)\s*[:：]\s*([A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,})',
+        r'(?:이메일|E[-\s]?mail|메일|외부\s*이메일|개인\s*이메일)' + _SEP_T + r'([A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,})',
         r'\b([A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,})\b',
     ],
     'position': [
-        r'(?:직급|직위|직책|Position|Title)\s*[:：]\s*([^\n\r:：]{1,20})',
+        r'(?:직급|직위|직책|Position|Title|직함)' + _SEP_T + r'([^\n\r:：|]{1,20})',
+        r'\b(사원|주임|대리|과장|차장|부장|이사|상무|전무|부사장|사장|팀장|수석|선임|책임|연구원|엔지니어)\b',
     ],
     'department': [
-        r'(?:부서|팀|소속\s*부서|Department|Team)\s*[:：]\s*([^\n\r:：]{1,30})',
+        r'(?:부서|팀|소속\s*부서|Department|Team)' + _SEP_T + r'([^\n\r:：|]{1,30})',
     ],
     'birth_date': [
-        r'(?:생년월일|생일|Birth\s*(?:Date)?|DOB)\s*[:：]\s*(\d{4}[-./년]\s*\d{1,2}[-./월]\s*\d{1,2}일?)',
+        r'(?:생년월일|생일|Birth\s*(?:Date)?|DOB)' + _SEP_T + r'(\d{4}[-./년]\s*\d{1,2}[-./월]\s*\d{1,2}일?)',
         r'\b(\d{4}-\d{2}-\d{2})\b',
     ],
     'application_reason': [
@@ -101,10 +105,10 @@ _ACCESS_CARD = {
 
 _SRMS_PERSON = {
     'company_name': [
-        r'(?:회사명|업체명|소속\s*회사|Company)\s*[:：]\s*([^\n\r:：]{2,40})',
+        r'(?:회사명|업체명|소속\s*회사|Company)' + _SEP_T + r'([^\n\r:：|]{2,40})',
     ],
     'external_email': [
-        r'(?:외부\s*이메일|개인\s*이메일|External\s*Email)\s*[:：]\s*([A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,})',
+        r'(?:외부\s*이메일|개인\s*이메일|External\s*Email)' + _SEP_T + r'([A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,})',
         r'\b([A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,})\b',
     ],
 }
@@ -143,14 +147,45 @@ _SRMS_PC = {
 }
 
 
+def _preprocess_table(text: str) -> str:
+    """
+    표 형태 이메일을 'key: value' 형태로 변환.
+    | 직급 | 대리 |  →  직급: 대리
+    직급\t대리      →  직급: 대리
+    """
+    lines = text.splitlines()
+    out = []
+    for line in lines:
+        # 파이프(|) 구분 표 처리
+        if '|' in line:
+            cells = [c.strip() for c in line.split('|') if c.strip()]
+            if len(cells) == 2:
+                out.append(f"{cells[0]}: {cells[1]}")
+                continue
+            elif len(cells) >= 3:
+                # 헤더 행 (항목|내용 등)은 그냥 통과
+                pass
+        # 탭 구분자 처리
+        if '\t' in line:
+            parts = [p.strip() for p in line.split('\t') if p.strip()]
+            if len(parts) == 2:
+                out.append(f"{parts[0]}: {parts[1]}")
+                continue
+        out.append(line)
+    return '\n'.join(out)
+
+
 def _extract(text: str, patterns: List[str]) -> str | None:
-    for pattern in patterns:
-        m = re.search(pattern, text, re.IGNORECASE | re.MULTILINE)
-        if m:
-            val = m.group(1).strip() if m.lastindex and m.lastindex >= 1 else m.group(0).strip()
-            val = re.sub(r'\s+', ' ', val).strip()
-            if val:
-                return val
+    # 원본 + 표 전처리 버전 둘 다 시도
+    candidates = [text, _preprocess_table(text)]
+    for candidate in candidates:
+        for pattern in patterns:
+            m = re.search(pattern, candidate, re.IGNORECASE | re.MULTILINE)
+            if m:
+                val = m.group(1).strip() if m.lastindex and m.lastindex >= 1 else m.group(0).strip()
+                val = re.sub(r'\s+', ' ', val).strip()
+                if val:
+                    return val
     return None
 
 

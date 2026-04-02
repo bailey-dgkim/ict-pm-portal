@@ -1,109 +1,162 @@
 import React, { useState } from 'react';
 import { milestoneApi } from '../../api/personnelApi';
 
+const FIELD_LABELS_MS3 = {
+  company_name: '회사명',
+  name: '성명',
+  phone: '연락처',
+  external_email: '외부이메일',
+  birth_date: '생년월일',
+  position: '직급',
+};
+
 /**
- * DM 이메일 텍스트 붙여넣기 → 자동 파싱 컴포넌트.
- * Props:
- *   personId, milestone, onParsed(extractedData, fieldsStatus, confidence)
+ * 이메일 내용 붙여넣기 → Claude가 읽고 이해 → 폼 자동 채움
  */
 const EmailUploadSection = ({ personId, milestone, onParsed }) => {
   const [emailText, setEmailText] = useState('');
   const [parsing, setParsing] = useState(false);
-  const [parseResult, setParseResult] = useState(null);
+  const [result, setResult] = useState(null); // { extracted_data, fields_status, parse_mode }
   const [error, setError] = useState('');
-  const [collapsed, setCollapsed] = useState(false);
+  const [open, setOpen] = useState(true);
 
   const handleParse = async () => {
-    if (!emailText.trim()) {
-      setError('이메일 내용을 입력하세요.');
-      return;
-    }
+    if (!emailText.trim()) { setError('이메일 내용을 붙여넣어 주세요.'); return; }
     setParsing(true);
     setError('');
-    setParseResult(null);
+    setResult(null);
     try {
       const res = await milestoneApi.parseEmail(personId, emailText, milestone);
-      const { extracted_data, confidence, fields_status } = res.data;
-      setParseResult({ extracted_data, confidence, fields_status });
+      const { extracted_data, fields_status, parse_mode, confidence } = res.data;
+      setResult({ extracted_data, fields_status, parse_mode, confidence });
       if (onParsed) onParsed(extracted_data, fields_status, confidence);
-      setCollapsed(true);
+      setOpen(false); // 파싱 완료 후 접기
     } catch (e) {
-      setError(e.message);
+      setError(e.response?.data?.detail || e.message || '파싱 오류');
     } finally {
       setParsing(false);
     }
   };
 
-  const handleClear = () => {
+  const handleReset = () => {
     setEmailText('');
-    setParseResult(null);
+    setResult(null);
     setError('');
-    setCollapsed(false);
+    setOpen(true);
   };
 
-  const confidenceColor = (c) => {
-    if (c >= 70) return '#2ECC71';
-    if (c >= 40) return '#F39C12';
-    return '#E74C3C';
-  };
+  const isLLM = result?.parse_mode === 'llm';
+  const extractedCount = result
+    ? Object.values(result.fields_status).filter(v => v === 'extracted').length
+    : 0;
+  const totalCount = result
+    ? Object.keys(result.fields_status).length
+    : 0;
 
   return (
-    <div className="mb-4">
+    <div style={{ marginBottom: 16 }}>
+      {/* 헤더 */}
       <div
-        className="flex items-center justify-between px-3 py-2 rounded-t cursor-pointer select-none"
-        style={{ backgroundColor: collapsed ? '#EBF4FF' : '#1F4E78', color: collapsed ? '#1F4E78' : 'white' }}
-        onClick={() => setCollapsed(c => !c)}
+        onClick={() => setOpen(o => !o)}
+        style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          padding: '10px 14px', borderRadius: open ? '6px 6px 0 0' : 6,
+          background: result ? '#EBF5FB' : '#1F4E78',
+          color: result ? '#1F4E78' : '#fff',
+          cursor: 'pointer', userSelect: 'none',
+          border: result ? '1px solid #AED6F1' : 'none',
+        }}
       >
-        <div className="flex items-center gap-2">
-          <span>📧</span>
-          <span className="text-sm font-bold">DM 이메일 자동 파싱</span>
-          {parseResult && (
-            <span
-              className="text-xs px-2 py-0.5 rounded-full font-bold"
-              style={{ backgroundColor: confidenceColor(parseResult.confidence), color: 'white' }}
-            >
-              {parseResult.confidence}% 추출
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span>{result ? '✅' : '✨'}</span>
+          <span style={{ fontSize: 13, fontWeight: 700 }}>
+            {result ? `AI 자동 채움 완료 (${extractedCount}/${totalCount}개 항목)` : 'AI 자동 채움'}
+          </span>
+          {result && (
+            <span style={{
+              fontSize: 11, padding: '2px 8px', borderRadius: 10, fontWeight: 600,
+              background: isLLM ? '#D5F5E3' : '#FEF9E7',
+              color: isLLM ? '#1E8449' : '#9A7D0A',
+            }}>
+              {isLLM ? '🤖 AI 분석' : '📐 패턴 매칭'}
             </span>
           )}
         </div>
-        <span style={{ fontSize: 12 }}>{collapsed ? '▾ 펼치기' : '▴ 닫기'}</span>
+        <span style={{ fontSize: 11, opacity: 0.8 }}>{open ? '▴ 닫기' : '▾ 펼치기'}</span>
       </div>
 
-      {!collapsed && (
-        <div className="border border-gray-200 border-t-0 rounded-b p-3 bg-gray-50">
-          <p className="text-xs text-gray-500 mb-2">
-            DM 이메일 내용을 아래에 붙여넣으면 자동으로 필드를 채워드립니다.
-          </p>
+      {/* 본문 */}
+      {open && (
+        <div style={{
+          border: '1px solid #D0D7DE', borderTop: 'none',
+          borderRadius: '0 0 6px 6px', padding: 14, background: '#FAFBFC',
+        }}>
+          {!result && (
+            <p style={{ fontSize: 12, color: '#57606A', margin: '0 0 10px' }}>
+              이메일 내용을 그대로 붙여넣으세요. AI가 읽고 아래 폼을 자동으로 채워드립니다.<br />
+              <span style={{ color: '#888' }}>표 형태, 일반 텍스트, 혼합 형태 모두 가능합니다.</span>
+            </p>
+          )}
+
           <textarea
             value={emailText}
             onChange={e => setEmailText(e.target.value)}
-            placeholder={'이메일 내용을 여기에 붙여넣으세요.\n\n예시:\n이름: 홍길동\n소속: ABC회사\n연락처: 010-1234-5678\n이메일: hong@abc.com\n생년월일: 1990-01-15\n직급: 대리'}
-            className="form-input text-xs"
-            rows={8}
-            style={{ fontFamily: 'monospace', resize: 'vertical' }}
+            placeholder={
+              '이메일 내용을 여기에 붙여넣으세요.\n\n예시 (표 형태):\n회사명 | (주)플래티어\n성명   | 홍길동\n직급   | 대리\n연락처 | 010-1234-5678\n이메일 | hong@example.com\n생년월일 | 1990-05-15\n\n예시 (텍스트 형태):\n안녕하세요. 이번에 투입되는 홍길동 대리(플래티어, 010-1234-5678)입니다.'
+            }
+            rows={result ? 4 : 9}
+            style={{
+              width: '100%', boxSizing: 'border-box',
+              fontSize: 12, fontFamily: 'monospace',
+              padding: '10px 12px', borderRadius: 6,
+              border: '1px solid #D0D7DE', resize: 'vertical',
+              background: '#fff', outline: 'none',
+            }}
           />
-          {error && <p className="text-red-500 text-xs mt-1">{error}</p>}
 
-          <div className="flex gap-2 mt-2">
+          {error && (
+            <div style={{
+              marginTop: 8, padding: '8px 12px', borderRadius: 6,
+              background: '#FFEBE9', border: '1px solid #FFCECB',
+              fontSize: 12, color: '#D1242F',
+            }}>
+              {error}
+            </div>
+          )}
+
+          <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
             <button
               onClick={handleParse}
               disabled={parsing || !emailText.trim()}
-              className="flex items-center gap-1.5 px-4 py-1.5 text-xs text-white rounded transition-colors"
-              style={{ backgroundColor: parsing || !emailText.trim() ? '#999' : '#1F4E78' }}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 6,
+                padding: '8px 20px', fontSize: 13, fontWeight: 700,
+                color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer',
+                background: parsing || !emailText.trim() ? '#999' : '#1F4E78',
+                transition: 'background 150ms',
+              }}
             >
               {parsing ? (
                 <>
-                  <div className="spinner" style={{ width: 12, height: 12, borderWidth: 2 }} />
-                  파싱 중...
+                  <span style={{
+                    width: 12, height: 12, border: '2px solid rgba(255,255,255,0.3)',
+                    borderTopColor: '#fff', borderRadius: '50%',
+                    animation: 'spin 0.8s linear infinite', display: 'inline-block',
+                  }} />
+                  AI가 읽는 중...
                 </>
               ) : (
-                <>✨ 자동 파싱</>
+                '✨ AI가 읽고 채우기'
               )}
             </button>
-            {emailText && (
+            {(emailText || result) && (
               <button
-                onClick={handleClear}
-                className="px-3 py-1.5 text-xs border border-gray-300 rounded hover:bg-gray-100"
+                onClick={handleReset}
+                style={{
+                  padding: '8px 14px', fontSize: 12, borderRadius: 6,
+                  border: '1px solid #D0D7DE', background: '#fff',
+                  color: '#57606A', cursor: 'pointer',
+                }}
               >
                 초기화
               </button>
@@ -112,22 +165,75 @@ const EmailUploadSection = ({ personId, milestone, onParsed }) => {
         </div>
       )}
 
-      {/* 파싱 결과 요약 (collapsed 상태에서도 표시) */}
-      {parseResult && collapsed && (
-        <div className="border border-blue-200 border-t-0 rounded-b px-3 py-2 bg-blue-50 flex items-center justify-between">
-          <span className="text-xs text-blue-700">
-            ✅ {parseResult.fields_status &&
-              Object.values(parseResult.fields_status).filter(v => v === 'extracted').length
-            }개 필드 자동 추출 완료
-          </span>
-          <button
-            onClick={() => { setCollapsed(false); }}
-            className="text-xs text-blue-600 hover:underline"
-          >
-            다시 파싱
-          </button>
+      {/* 결과 요약 (접힌 상태에서 표시) */}
+      {result && !open && (
+        <ResultSummary
+          fieldsStatus={result.fields_status}
+          extractedData={result.extracted_data}
+          isLLM={isLLM}
+          onReparse={() => setOpen(true)}
+        />
+      )}
+    </div>
+  );
+};
+
+const ResultSummary = ({ fieldsStatus, extractedData, isLLM, onReparse }) => {
+  const fields = Object.entries(fieldsStatus);
+  const extracted = fields.filter(([, v]) => v === 'extracted');
+  const missing = fields.filter(([, v]) => v === 'missing');
+
+  return (
+    <div style={{
+      border: '1px solid #AED6F1', borderTop: 'none',
+      borderRadius: '0 0 6px 6px', padding: '10px 14px', background: '#EBF5FB',
+    }}>
+      {/* 채워진 항목 */}
+      {extracted.length > 0 && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: missing.length > 0 ? 8 : 0 }}>
+          {extracted.map(([key]) => {
+            const label = FIELD_LABELS_MS3[key] || key;
+            const val = extractedData[key] || '';
+            return (
+              <div key={key} style={{
+                display: 'flex', alignItems: 'center', gap: 4,
+                background: '#D5F5E3', borderRadius: 4, padding: '3px 8px',
+                border: '1px solid #A9DFBF', fontSize: 11,
+              }}>
+                <span style={{ color: '#1E8449', fontWeight: 600 }}>{label}</span>
+                <span style={{ color: '#555', maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {val}
+                </span>
+              </div>
+            );
+          })}
         </div>
       )}
+
+      {/* 못 찾은 항목 */}
+      {missing.length > 0 && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <span style={{ fontSize: 11, color: '#888' }}>미추출:</span>
+          {missing.map(([key]) => (
+            <span key={key} style={{
+              fontSize: 11, padding: '2px 7px', borderRadius: 4,
+              background: '#FFF8C5', border: '1px solid #F0C040', color: '#7D4E00',
+            }}>
+              {FIELD_LABELS_MS3[key] || key}
+            </span>
+          ))}
+        </div>
+      )}
+
+      <button
+        onClick={onReparse}
+        style={{
+          marginTop: 8, fontSize: 11, color: '#0969DA',
+          background: 'none', border: 'none', cursor: 'pointer', padding: 0,
+        }}
+      >
+        ↩ 다시 붙여넣기
+      </button>
     </div>
   );
 };

@@ -501,7 +501,23 @@ const M3S2Content = ({ personId, personData, onAdvance }) => {
 
   return (
     <div>
-      <EmailUploadSection personId={personId} milestone={3} onParsed={(data, status) => { setParseStatus(status); const mapped = { company_name: data.company || data.company_name, name: data.name, phone: data.phone, external_email: data.external_email || data.email, birth_date: data.birth_date, position: data.position }; setValues(v => ({ ...v, ...Object.fromEntries(Object.entries(mapped).filter(([, val]) => val)) })); }} />
+      <EmailUploadSection personId={personId} milestone={3} onParsed={(data, status) => {
+        setParseStatus(status);
+        // LLM은 정확한 키로, 정규식은 alias 포함해서 매핑
+        const mapped = {
+          company_name: data.company_name || data.company || bi.company || '',
+          name:         data.name || bi.name || '',
+          phone:        data.phone || '',
+          external_email: data.external_email || data.email || '',
+          birth_date:   data.birth_date || '',
+          position:     data.position || '',
+        };
+        // 인원 생성 시 입력한 회사명/이름은 파싱값이 비어있을 때만 유지
+        setValues(v => ({
+          ...v,
+          ...Object.fromEntries(Object.entries(mapped).filter(([, val]) => val)),
+        }));
+      }} />
       {parseStatus && <AutoParsingDisplay fieldsStatus={parseStatus} confidence={Object.values(parseStatus).filter(v => v === 'extracted').length / Object.values(parseStatus).length * 100 | 0} />}
       <InfoEditForm fields={SRMS_PERSON_FIELDS} values={values} onChange={(k, v) => setValues(p => ({ ...p, [k]: v }))} />
       <UploadConfirmRow checked={uploaded} onChange={setUploaded} />

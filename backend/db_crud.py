@@ -437,6 +437,15 @@ def load_all_persons() -> List[Dict]:
         return [_person_to_dict(r) for r in rows]
 
 
+def delete_person(person_id: str) -> bool:
+    with get_session() as db:
+        row = db.query(Person).filter_by(id=person_id).first()
+        if not row:
+            return False
+        db.delete(row)
+        return True
+
+
 def create_person_from_email(data: dict) -> dict:
     from utils.email_parser import parse_email
     body   = data.get("body", "")
