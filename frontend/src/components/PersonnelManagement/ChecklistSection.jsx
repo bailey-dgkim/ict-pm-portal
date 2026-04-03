@@ -1,14 +1,5 @@
 import React from 'react';
 
-/**
- * 체크리스트 컴포넌트.
- * Props:
- *   items: Array<{ key, label, description? }>
- *   values: { [key]: boolean }
- *   onChange: (key, value) => void
- *   title?: string
- *   requiredAll?: boolean  - 모두 체크해야 다음 가능
- */
 const ChecklistSection = ({
   items = [],
   values = {},
@@ -21,71 +12,76 @@ const ChecklistSection = ({
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-3">
-        <h3 className="text-sm font-bold text-gray-700">{title}</h3>
-        <span className="text-xs text-gray-500">
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+        <h3 style={{ fontSize: 13, fontWeight: 700, color: '#1A1716', margin: 0 }}>{title}</h3>
+        <span style={{ fontSize: 12, color: '#9B938C' }}>
           {checkedCount} / {items.length}
           {requiredAll && (
-            <span className={`ml-2 font-bold ${allChecked ? 'text-green-600' : 'text-orange-500'}`}>
-              {allChecked ? '✅ 완료' : '⚠️ 미완료'}
+            <span style={{ marginLeft: 8, fontWeight: 700, color: allChecked ? '#3D8B6E' : '#A8780A' }}>
+              {allChecked ? '완료' : '미완료'}
             </span>
           )}
         </span>
       </div>
 
       {/* 진행 바 */}
-      <div className="h-1.5 bg-gray-100 rounded-full mb-3 overflow-hidden">
+      <div style={{ height: 4, background: '#DDD8D0', borderRadius: 4, marginBottom: 12, overflow: 'hidden' }}>
         <div
-          className="h-full rounded-full transition-all duration-300"
           style={{
+            height: '100%', borderRadius: 4, transition: 'width 0.3s',
             width: `${(checkedCount / items.length) * 100}%`,
-            backgroundColor: allChecked ? '#2ECC71' : '#4A90E2',
+            background: allChecked ? '#3D8B6E' : '#111009',
           }}
         />
       </div>
 
-      <div className="space-y-2">
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {items.map((item, idx) => {
           const checked = !!values[item.key];
           return (
             <label
               key={item.key}
-              className={`flex items-start gap-3 p-3 rounded border cursor-pointer transition-all select-none ${
-                checked
-                  ? 'bg-green-50 border-green-300'
-                  : 'bg-white border-gray-200 hover:border-blue-300 hover:bg-blue-50'
-              }`}
+              style={{
+                display: 'flex', alignItems: 'flex-start', gap: 12,
+                padding: 12, borderRadius: 6, cursor: 'pointer',
+                userSelect: 'none',
+                background: checked ? '#EDE8E2' : '#F2EEE9',
+                border: `1px solid ${checked ? '#C8C2BA' : '#DDD8D0'}`,
+                transition: 'all 0.15s',
+              }}
             >
               <input
                 type="checkbox"
                 checked={checked}
                 onChange={e => onChange && onChange(item.key, e.target.checked)}
-                className="mt-0.5 shrink-0"
-                style={{ width: 16, height: 16, accentColor: '#1F4E78' }}
+                style={{ width: 16, height: 16, accentColor: '#111009', marginTop: 1, flexShrink: 0 }}
               />
-              <div className="flex-1">
-                <div className="flex items-center gap-2">
-                  <span
-                    className="w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
-                    style={{
-                      backgroundColor: checked ? '#2ECC71' : '#DDE3EC',
-                      color: checked ? 'white' : '#888',
-                    }}
-                  >
+              <div style={{ flex: 1 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span style={{
+                    width: 20, height: 20, borderRadius: '50%',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    fontSize: 11, fontWeight: 700, flexShrink: 0,
+                    backgroundColor: checked ? '#3D8B6E' : '#DDD8D0',
+                    color: checked ? 'white' : '#9B938C',
+                  }}>
                     {checked ? '✓' : idx + 1}
                   </span>
-                  <span
-                    className={`text-sm font-bold ${checked ? 'text-green-700 line-through' : 'text-gray-700'}`}
-                  >
+                  <span style={{
+                    fontSize: 13, fontWeight: 600,
+                    color: checked ? '#3D8B6E' : '#1A1716',
+                    textDecoration: checked ? 'line-through' : 'none',
+                    textDecorationColor: '#9B938C',
+                  }}>
                     {item.label}
                   </span>
                 </div>
                 {item.description && (
-                  <p className="text-xs text-gray-400 mt-0.5 ml-7">{item.description}</p>
+                  <p style={{ fontSize: 11, color: '#9B938C', margin: '4px 0 0 28px' }}>{item.description}</p>
                 )}
               </div>
               {checked && (
-                <span className="badge badge-green shrink-0">완료</span>
+                <span className="badge badge-green" style={{ flexShrink: 0 }}>완료</span>
               )}
             </label>
           );
@@ -93,8 +89,12 @@ const ChecklistSection = ({
       </div>
 
       {requiredAll && !allChecked && (
-        <div className="mt-3 text-xs text-orange-600 bg-orange-50 border border-orange-200 rounded p-2">
-          ⚠️ 모든 항목을 체크해야 다음 단계로 진행할 수 있습니다.
+        <div style={{
+          marginTop: 12, fontSize: 12, color: '#A8780A',
+          background: 'rgba(168,120,10,0.08)', border: '1px solid rgba(168,120,10,0.25)',
+          borderRadius: 6, padding: '8px 12px',
+        }}>
+          모든 항목을 체크해야 다음 단계로 진행할 수 있습니다.
         </div>
       )}
     </div>

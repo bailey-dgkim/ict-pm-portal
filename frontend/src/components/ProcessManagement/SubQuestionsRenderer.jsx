@@ -35,7 +35,7 @@ const SubQuestion = ({ sq, conditional, onChange, depth = 0 }) => {
                   padding: '0 14px', height: 28,
                   borderRadius: 6,
                   border: `1px solid ${isSelected ? selBorder : '#D0D7DE'}`,
-                  background: isSelected ? selBg : '#FFFFFF',
+                  background: isSelected ? selBg : '#F2EEE9',
                   color: isSelected ? selColor : '#24292F',
                   fontSize: 12, cursor: 'pointer',
                   fontWeight: isSelected ? 600 : 400,

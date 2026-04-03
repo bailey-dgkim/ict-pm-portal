@@ -51,6 +51,7 @@ def create_project(data: Dict) -> Dict:
         "client": data.get("client", ""),
         "budget": data.get("budget", ""),
         "status": data.get("status", "planning"),
+        "project_type": data.get("project_type", ""),
         "risks": [],
         "checklist_answers": {},
         "created_at": now,

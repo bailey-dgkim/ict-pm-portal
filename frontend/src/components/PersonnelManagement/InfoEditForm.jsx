@@ -1,15 +1,5 @@
 import React from 'react';
 
-/**
- * 범용 정보 입력/수정 폼.
- * Props:
- *   fields: Array<{ key, label, type, required, options, placeholder }>
- *   values: { [key]: value }
- *   onChange: (key, value) => void
- *   errors: { [key]: errorMessage }
- *   disabled?: boolean
- */
-
 const ACCESS_AREAS = [
   '정문', '후문', '1층 로비', '2층', '3층', '4층', '5층',
   '서버실', '연구동', '생산동', '창고', '기타',
@@ -19,7 +9,7 @@ const Field = ({ label, required, error, children }) => (
   <div className="mb-3">
     <label className={`form-label ${required ? 'required' : ''}`}>{label}</label>
     {children}
-    {error && <p className="text-red-500 text-xs mt-0.5">{error}</p>}
+    {error && <p style={{ color: '#C44B3D', fontSize: 11, marginTop: 2 }}>{error}</p>}
   </div>
 );
 
@@ -49,11 +39,11 @@ const InfoEditForm = ({ fields = [], values = {}, onChange, errors = {}, disable
           return (
             <div key={key} className="md:col-span-2 mt-2 mb-1">
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <div style={{ flex: 1, height: 1, backgroundColor: '#C8D3E0' }} />
-                <span style={{ fontSize: 11, fontWeight: 700, color: '#1F4E78', whiteSpace: 'nowrap', letterSpacing: '0.05em' }}>
+                <div style={{ flex: 1, height: 1, backgroundColor: '#DDD8D0' }} />
+                <span style={{ fontSize: 11, fontWeight: 700, color: '#3D3935', whiteSpace: 'nowrap', letterSpacing: '0.05em' }}>
                   {label}
                 </span>
-                <div style={{ flex: 1, height: 1, backgroundColor: '#C8D3E0' }} />
+                <div style={{ flex: 1, height: 1, backgroundColor: '#DDD8D0' }} />
               </div>
             </div>
           );
@@ -61,9 +51,9 @@ const InfoEditForm = ({ fields = [], values = {}, onChange, errors = {}, disable
 
         if (type === 'areas') {
           return (
-            <div key={key} className={`mb-3 md:col-span-2`}>
+            <div key={key} className="mb-3 md:col-span-2">
               <label className={`form-label ${required ? 'required' : ''}`}>{label}</label>
-              <div className="flex flex-wrap gap-1.5 mt-1">
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
                 {ACCESS_AREAS.map(area => {
                   const checked = (values['access_areas'] || []).includes(area);
                   return (
@@ -72,11 +62,15 @@ const InfoEditForm = ({ fields = [], values = {}, onChange, errors = {}, disable
                       type="button"
                       onClick={() => !disabled && toggleArea(area)}
                       disabled={disabled}
-                      className="px-2.5 py-1 text-xs rounded-full border transition-colors"
                       style={{
-                        backgroundColor: checked ? '#1F4E78' : 'white',
-                        borderColor: checked ? '#1F4E78' : '#C8D3E0',
-                        color: checked ? 'white' : '#555',
+                        padding: '4px 12px', fontSize: 12, borderRadius: 20,
+                        border: '1px solid',
+                        backgroundColor: checked ? '#111009' : '#F2EEE9',
+                        borderColor: checked ? '#111009' : '#DDD8D0',
+                        color: checked ? 'white' : '#7A7470',
+                        cursor: disabled ? 'not-allowed' : 'pointer',
+                        transition: 'all 0.15s',
+                        fontFamily: 'inherit',
                       }}
                     >
                       {area}
@@ -84,7 +78,7 @@ const InfoEditForm = ({ fields = [], values = {}, onChange, errors = {}, disable
                   );
                 })}
               </div>
-              {err && <p className="text-red-500 text-xs mt-0.5">{err}</p>}
+              {err && <p style={{ color: '#C44B3D', fontSize: 11, marginTop: 2 }}>{err}</p>}
             </div>
           );
         }
@@ -92,20 +86,20 @@ const InfoEditForm = ({ fields = [], values = {}, onChange, errors = {}, disable
         if (type === 'checkbox') {
           return (
             <div key={key} className={`mb-3 ${wrapClass}`}>
-              <label className="flex items-center gap-2 cursor-pointer mt-4">
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', marginTop: 16 }}>
                 <input
                   type="checkbox"
                   checked={!!val}
                   onChange={e => !disabled && handleChange(key, e.target.checked)}
                   disabled={disabled}
-                  style={{ width: 16, height: 16, accentColor: '#1F4E78' }}
+                  style={{ width: 16, height: 16, accentColor: '#111009' }}
                 />
-                <span className={`text-sm ${required ? 'font-bold text-gray-700' : 'text-gray-600'}`}>
+                <span style={{ fontSize: 13, color: required ? '#1A1716' : '#7A7470', fontWeight: required ? 600 : 400 }}>
                   {label}
-                  {required && <span className="text-red-500 ml-1">*</span>}
+                  {required && <span style={{ color: '#C44B3D', marginLeft: 4 }}>*</span>}
                 </span>
               </label>
-              {err && <p className="text-red-500 text-xs mt-0.5">{err}</p>}
+              {err && <p style={{ color: '#C44B3D', fontSize: 11, marginTop: 2 }}>{err}</p>}
             </div>
           );
         }
@@ -134,7 +128,7 @@ const InfoEditForm = ({ fields = [], values = {}, onChange, errors = {}, disable
 
         if (type === 'textarea') {
           return (
-            <div key={key} className={`mb-3 md:col-span-2`}>
+            <div key={key} className="mb-3 md:col-span-2">
               <Field label={label} required={required} error={err}>
                 <textarea
                   className="form-input"
@@ -154,10 +148,11 @@ const InfoEditForm = ({ fields = [], values = {}, onChange, errors = {}, disable
             <div key={key} className={`mb-3 ${wrapClass}`}>
               <Field label={label} required={false} error={undefined}>
                 <input
-                  className="form-input bg-gray-100"
+                  className="form-input"
                   value={val || (options && options[0]) || ''}
                   disabled
                   readOnly
+                  style={{ background: '#EDE8E2', color: '#9B938C' }}
                 />
               </Field>
             </div>

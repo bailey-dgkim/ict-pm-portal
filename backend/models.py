@@ -14,6 +14,7 @@ class CreateProjectRequest(BaseModel):
     client: Optional[str] = None
     budget: Optional[str] = None
     status: Optional[str] = "planning"  # planning, active, completed, on_hold
+    project_type: Optional[str] = None  # system_reform, new_dev, improvement
 
 
 class UpdateProjectRequest(BaseModel):

@@ -2,7 +2,7 @@ import React from 'react';
 
 const MILESTONES = [
   {
-    num: 1, title: 'HKIM 등록', icon: '🔑',
+    num: 1, title: 'HKIM 등록',
     msKey: 'milestone_1_hkim',
     steps: [
       { step: 1, label: 'HKIM 시스템 정보 입력' },
@@ -10,7 +10,7 @@ const MILESTONES = [
     ],
   },
   {
-    num: 2, title: '출입증 발급', icon: '🚪',
+    num: 2, title: '출입증 발급',
     msKey: 'milestone_2_access_card',
     steps: [
       { step: 1, label: '출입증 시스템 정보 입력' },
@@ -19,7 +19,7 @@ const MILESTONES = [
     ],
   },
   {
-    num: 3, title: 'SRMS 등록', icon: '💻',
+    num: 3, title: 'SRMS 등록',
     msKey: 'milestone_3_srms',
     steps: [
       { step: 1, label: 'SRMS 프로젝트 존재 확인' },
@@ -30,9 +30,9 @@ const MILESTONES = [
 ];
 
 const STATUS_CONFIG = {
-  completed:   { badge: '✓ 완료',  bg: '#2ECC71', text: 'white',  border: '#2ECC71' },
-  in_progress: { badge: '⚙ 진행중', bg: '#3498DB', text: 'white',  border: '#3498DB' },
-  not_started: { badge: '○ 미시작', bg: '#CCCCCC', text: '#555555', border: '#CCCCCC' },
+  completed:   { badge: '✓ 완료',  bg: '#3D8B6E', text: 'white',    border: '#3D8B6E' },
+  in_progress: { badge: '진행중',  bg: '#111009', text: 'white',    border: '#111009' },
+  not_started: { badge: '미시작',  bg: '#C4BAB0', text: '#7A7470',  border: '#C4BAB0' },
 };
 
 const MilestoneNavigation = ({
@@ -60,23 +60,23 @@ const MilestoneNavigation = ({
           <div
             key={ms.num}
             style={{
-              background: '#FFFFFF',
-              border: `1px solid ${isActiveMs ? sc.border : '#EEEEEE'}`,
+              background: '#F2EEE9',
+              border: `1px solid ${isActiveMs ? sc.border : '#DDD8D0'}`,
               borderRadius: 8,
               boxShadow: isActiveMs
-                ? '0 4px 12px rgba(0,0,0,0.10)'
-                : '0 2px 8px rgba(0,0,0,0.04)',
+                ? '0 4px 12px rgba(0,0,0,0.08)'
+                : '0 1px 3px rgba(0,0,0,0.04)',
               overflow: 'hidden',
               transition: 'all 0.2s',
             }}
           >
-            {/* ── 카드 헤더 ── */}
+            {/* 카드 헤더 */}
             <div style={{
               display: 'flex',
               alignItems: 'center',
               padding: '14px 20px',
-              borderBottom: '1px solid #EEEEEE',
-              backgroundColor: isActiveMs ? '#F8FBFF' : '#FAFAFA',
+              borderBottom: '1px solid #DDD8D0',
+              backgroundColor: isActiveMs ? '#EDE8E2' : '#F2EEE9',
             }}>
               {/* 번호 원 */}
               <div style={{
@@ -91,11 +91,11 @@ const MilestoneNavigation = ({
 
               {/* 제목 */}
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 14, fontWeight: 700, color: '#333333' }}>
-                  {ms.icon} M{ms.num}. {ms.title}
+                <div style={{ fontSize: 14, fontWeight: 700, color: '#1A1716' }}>
+                  M{ms.num}. {ms.title}
                 </div>
                 {personData && (
-                  <div style={{ fontSize: 11, color: '#999', marginTop: 2 }}>
+                  <div style={{ fontSize: 11, color: '#9B938C', marginTop: 2 }}>
                     {personData.id} · {personData.full_data?.basic_info?.company || ''} {personData.full_data?.basic_info?.name || ''}
                   </div>
                 )}
@@ -111,7 +111,7 @@ const MilestoneNavigation = ({
               </span>
             </div>
 
-            {/* ── 세부 스텝 목록 ── */}
+            {/* 세부 스텝 목록 */}
             <div style={{ padding: '12px 20px 16px' }}>
               {ms.steps.map(({ step, label }) => {
                 const stepData = personData?.full_data?.[ms.msKey]?.[`step_${step}`] || {};
@@ -120,8 +120,8 @@ const MilestoneNavigation = ({
                 const isDone = stepStatus === 'completed';
 
                 const dotColor = isDone
-                  ? '#2ECC71'
-                  : isCurrentStep ? '#3498DB' : '#CCCCCC';
+                  ? '#3D8B6E'
+                  : isCurrentStep ? '#111009' : '#C4BAB0';
 
                 return (
                   <React.Fragment key={step}>
@@ -132,8 +132,8 @@ const MilestoneNavigation = ({
                         display: 'flex', alignItems: 'center', gap: 12,
                         padding: '8px 12px', borderRadius: 6, marginBottom: 4,
                         cursor: 'pointer',
-                        backgroundColor: isCurrentStep ? '#EBF5FF' : 'transparent',
-                        border: `1px solid ${isCurrentStep ? '#3498DB' : 'transparent'}`,
+                        backgroundColor: isCurrentStep ? '#EDE8E2' : 'transparent',
+                        border: `1px solid ${isCurrentStep ? '#C8C2BA' : 'transparent'}`,
                         transition: 'all 0.15s',
                       }}
                     >
@@ -157,7 +157,7 @@ const MilestoneNavigation = ({
                       {/* 라벨 */}
                       <span style={{
                         fontSize: 13, flex: 1,
-                        color: isCurrentStep ? '#1A6BB5' : isDone ? '#27AE60' : '#555555',
+                        color: isCurrentStep ? '#111009' : isDone ? '#3D8B6E' : '#7A7470',
                         fontWeight: isCurrentStep ? 600 : 400,
                       }}>
                         {ms.num}-{step}. {label}
@@ -165,12 +165,12 @@ const MilestoneNavigation = ({
 
                       {/* 완료일 */}
                       {isDone && stepData.completed_date && (
-                        <span style={{ fontSize: 11, color: '#27AE60' }}>
+                        <span style={{ fontSize: 11, color: '#3D8B6E' }}>
                           {stepData.completed_date}
                         </span>
                       )}
                       {isCurrentStep && !isDone && (
-                        <span style={{ fontSize: 11, color: '#3498DB', fontWeight: 600 }}>진행중</span>
+                        <span style={{ fontSize: 11, color: '#111009', fontWeight: 600 }}>진행중</span>
                       )}
                     </div>
 
@@ -179,9 +179,9 @@ const MilestoneNavigation = ({
                       <div style={{
                         margin: '0 0 8px 32px',
                         padding: '16px',
-                        background: '#F8FBFF',
+                        background: '#FAF8F5',
                         borderRadius: 6,
-                        border: '1px solid #D0E8FF',
+                        border: '1px solid #DDD8D0',
                       }}>
                         {renderContent(ms.num, step)}
                       </div>

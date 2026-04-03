@@ -40,7 +40,7 @@ const ConditionalField = ({ field, value, onChange }) => {
                   padding: '0 14px', height: 30,
                   borderRadius: 6,
                   border: `1px solid ${isSelected ? selBorder : '#D0D7DE'}`,
-                  background: isSelected ? selBg : '#FFFFFF',
+                  background: isSelected ? selBg : '#F2EEE9',
                   color: isSelected ? selColor : '#24292F',
                   fontSize: 12, cursor: 'pointer',
                   fontWeight: isSelected ? 600 : 400,
@@ -112,7 +112,7 @@ const ConditionalField = ({ field, value, onChange }) => {
                 style={{
                   padding: '4px 12px', borderRadius: 20,
                   border: `1px solid ${isSelected ? '#0969DA' : '#D0D7DE'}`,
-                  background: isSelected ? '#DBEAFE' : '#FFFFFF',
+                  background: isSelected ? '#DBEAFE' : '#F2EEE9',
                   color: isSelected ? '#0969DA' : '#24292F',
                   fontSize: 11, cursor: 'pointer',
                   fontWeight: isSelected ? 600 : 400,

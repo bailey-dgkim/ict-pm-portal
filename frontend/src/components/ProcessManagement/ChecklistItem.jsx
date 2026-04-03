@@ -2,21 +2,21 @@ import React, { useState, useRef, useCallback, useEffect } from 'react';
 import ConditionalField from './ConditionalField';
 import SubQuestionsRenderer from './SubQuestionsRenderer';
 
-const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif';
+const FONT = "'Inter', -apple-system, sans-serif";
 
 const AlertBox = ({ type, children }) => {
   const cfg = {
-    warning: { bg: '#FFF8C5', border: '#D4A72C', color: '#7D4E00', icon: '⚠' },
-    error:   { bg: '#FFEBE6', border: '#D1242F', color: '#82071D', icon: '!' },
-    info:    { bg: '#DBEAFE', border: '#0969DA', color: '#0550AE', icon: 'ℹ' },
-    success: { bg: '#DAFBE1', border: '#1A7F37', color: '#0F5132', icon: '✓' },
-  }[type] || { bg: '#F6F8FA', border: '#D0D7DE', color: '#57606A', icon: '·' };
+    warning: { bg: 'rgba(168,120,10,0.08)',   border: '#A8780A', color: '#7A5500', icon: '⚠' },
+    error:   { bg: 'rgba(196,75,61,0.08)',    border: '#C44B3D', color: '#9A2A1C', icon: '!' },
+    info:    { bg: 'rgba(74,125,181,0.08)',   border: '#4A7DB5', color: '#2A5888', icon: 'ℹ' },
+    success: { bg: 'rgba(61,139,110,0.08)',   border: '#3D8B6E', color: '#1E5E47', icon: '✓' },
+  }[type] || { bg: '#F2EEE9', border: '#DDD8D0', color: '#7A7470', icon: '·' };
 
   return (
     <div style={{
       background: cfg.bg,
       borderLeft: `3px solid ${cfg.border}`,
-      borderRadius: '0 4px 4px 0',
+      borderRadius: '0 6px 6px 0',
       padding: '10px 12px',
       fontSize: 12, color: cfg.color, lineHeight: 1.55,
       fontFamily: FONT,
@@ -26,9 +26,6 @@ const AlertBox = ({ type, children }) => {
   );
 };
 
-/**
- * Single checklist item — accordion controlled by parent via expanded/onToggle.
- */
 const ChecklistItem = ({ item, answer = {}, onAnswerChange, expanded, onToggle, onAnswered }) => {
   const [localAnswer, setLocalAnswer] = useState(answer);
   const saveTimer = useRef(null);
@@ -73,49 +70,50 @@ const ChecklistItem = ({ item, answer = {}, onAnswerChange, expanded, onToggle, 
 
   // Left accent border color
   const accentColor = isPositiveAnswer
-    ? '#1A7F37'
+    ? '#3D8B6E'
     : isAnswered
-      ? (noIsPositive ? '#D4A72C' : '#D1242F')
+      ? (noIsPositive ? '#A8780A' : '#C44B3D')
       : isRequiredUnanswered
-        ? '#FB8500'
-        : '#D0D7DE';
+        ? '#A8780A'
+        : '#DDD8D0';
 
-  // Status badge (Jira style)
+  // Status badge
   const statusBadge = (() => {
     if (isAnswered) {
       if (isPositiveAnswer) {
-        return { bg: '#DAFBE1', border: '#82E0A8', color: '#1A7F37', text: `✓ ${mainVal === 'yes' ? 'Y' : 'N'}` };
+        return { bg: 'rgba(61,139,110,0.1)', border: 'rgba(61,139,110,0.35)', color: '#1E5E47', text: `✓ ${mainVal === 'yes' ? 'Y' : 'N'}` };
       }
       if (noIsPositive) {
-        return { bg: '#FFF8C5', border: '#D4A72C', color: '#7D4E00', text: 'Y' };
+        return { bg: 'rgba(168,120,10,0.1)', border: 'rgba(168,120,10,0.35)', color: '#7A5500', text: 'Y' };
       }
-      return { bg: '#FFEBE6', border: '#FFABA8', color: '#D1242F', text: 'N' };
+      return { bg: 'rgba(196,75,61,0.1)', border: 'rgba(196,75,61,0.35)', color: '#9A2A1C', text: 'N' };
     }
     if (isRequiredUnanswered) {
-      return { bg: '#FFF8C5', border: '#D4A72C', color: '#7D4E00', text: '필수' };
+      return { bg: 'rgba(168,120,10,0.1)', border: 'rgba(168,120,10,0.35)', color: '#7A5500', text: '필수' };
     }
     return null;
   })();
 
-  // Order badge styling
+  // Order badge
   const orderBadge = (() => {
-    if (isPositiveAnswer) return { bg: '#DAFBE1', color: '#1A7F37', border: '#82E0A8', label: '✓' };
-    if (isAnswered) return { bg: '#FFEBE6', color: '#D1242F', border: '#FFABA8', label: item.order };
-    if (isRequiredUnanswered) return { bg: '#FFF8C5', color: '#7D4E00', border: '#D4A72C', label: item.order };
-    return { bg: '#F6F8FA', color: '#57606A', border: '#D0D7DE', label: item.order };
+    if (isPositiveAnswer)     return { bg: 'rgba(61,139,110,0.12)',  color: '#1E5E47', border: 'rgba(61,139,110,0.3)',  label: '✓' };
+    if (isAnswered)           return { bg: 'rgba(196,75,61,0.1)',    color: '#9A2A1C', border: 'rgba(196,75,61,0.25)',  label: item.order };
+    if (isRequiredUnanswered) return { bg: 'rgba(168,120,10,0.1)',   color: '#7A5500', border: 'rgba(168,120,10,0.25)', label: item.order };
+    return { bg: '#F2EEE9', color: '#7A7470', border: '#DDD8D0', label: item.order };
   })();
 
   return (
     <div style={{
-      borderTop: '1px solid #D0D7DE',
-      borderRight: '1px solid #D0D7DE',
-      borderBottom: '1px solid #D0D7DE',
+      borderTop: '1px solid #DDD8D0',
+      borderRight: '1px solid #DDD8D0',
+      borderBottom: '1px solid #DDD8D0',
       borderLeft: `3px solid ${accentColor}`,
-      borderRadius: 6,
-      background: '#FFFFFF',
+      borderRadius: 8,
+      background: '#F2EEE9',
       marginBottom: 10,
       overflow: 'hidden',
       fontFamily: FONT,
+      boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
     }}>
       {/* ── HEADER ── */}
       <div
@@ -127,11 +125,10 @@ const ChecklistItem = ({ item, answer = {}, onAnswerChange, expanded, onToggle, 
           alignItems: 'center',
           gap: 10,
           userSelect: 'none',
-          background: '#FFFFFF',
-          borderBottom: expanded ? '1px solid #D0D7DE' : 'none',
+          background: '#F2EEE9',
+          borderBottom: expanded ? '1px solid #DDD8D0' : 'none',
         }}
       >
-        {/* Order badge */}
         <div style={{
           width: 24, height: 24, borderRadius: '50%',
           background: orderBadge.bg,
@@ -143,19 +140,18 @@ const ChecklistItem = ({ item, answer = {}, onAnswerChange, expanded, onToggle, 
           {orderBadge.label}
         </div>
 
-        {/* Title + metadata */}
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{
-            fontWeight: 600, fontSize: 13, color: '#24292F',
+            fontWeight: 600, fontSize: 13, color: '#111009',
             lineHeight: 1.35, display: 'flex', alignItems: 'center', gap: 6,
           }}>
             {item.title}
             {item.is_required && (
-              <span style={{ color: '#D1242F', fontSize: 10, fontWeight: 400 }}>필수</span>
+              <span style={{ color: '#C44B3D', fontSize: 10, fontWeight: 400 }}>필수</span>
             )}
           </div>
           {(item.tool || item.owner) && (
-            <div style={{ fontSize: 10, color: '#6E7681', marginTop: 2 }}>
+            <div style={{ fontSize: 10, color: '#7A7470', marginTop: 2 }}>
               {item.tool && `🔧 ${item.tool}`}
               {item.tool && item.owner && ' · '}
               {item.owner && `👤 ${item.owner}`}
@@ -164,42 +160,39 @@ const ChecklistItem = ({ item, answer = {}, onAnswerChange, expanded, onToggle, 
           )}
         </div>
 
-        {/* Status badge */}
         {statusBadge && (
           <span style={{
             padding: '2px 8px', borderRadius: 20,
             border: `1px solid ${statusBadge.border}`,
             background: statusBadge.bg,
             color: statusBadge.color,
-            fontSize: 11, fontWeight: 600,
+            fontSize: 11, fontWeight: 700,
             flexShrink: 0, whiteSpace: 'nowrap',
           }}>
             {statusBadge.text}
           </span>
         )}
 
-        {/* Expand chevron */}
-        <div style={{ color: '#6E7681', fontSize: 11, flexShrink: 0 }}>
+        <div style={{ color: '#C8C2BA', fontSize: 11, flexShrink: 0 }}>
           {expanded ? '▲' : '▼'}
         </div>
       </div>
 
       {/* ── BODY ── */}
       {expanded && (
-        <div style={{ padding: '16px 20px 20px' }}>
+        <div style={{ padding: '16px 20px 20px', background: '#FDFCFA' }}>
 
-          {/* Question / description */}
           {item.question && (
             <div style={{
-              fontSize: 13, color: '#57606A',
+              fontSize: 13, color: '#3D3935',
               lineHeight: 1.65, marginBottom: 16,
-              paddingBottom: 14, borderBottom: '1px solid #D0D7DE',
+              paddingBottom: 14, borderBottom: '1px solid #DDD8D0',
             }}>
               {item.question}
             </div>
           )}
 
-          {/* Actions (e.g. C01_10 개발규모 산정 링크 버튼) */}
+          {/* Actions */}
           {item.actions && item.actions.length > 0 && (
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
               {item.actions.map(action => (
@@ -212,11 +205,10 @@ const ChecklistItem = ({ item, answer = {}, onAnswerChange, expanded, onToggle, 
                     style={{
                       display: 'inline-flex', alignItems: 'center', gap: 4,
                       height: 30, padding: '0 14px',
-                      borderRadius: 6, border: '1px solid #0969DA',
-                      background: '#EFF6FF', color: '#0969DA',
+                      borderRadius: 6, border: '1px solid rgba(74,125,181,0.4)',
+                      background: 'rgba(74,125,181,0.08)', color: '#2A5888',
                       fontSize: 12, fontWeight: 600,
-                      textDecoration: 'none', cursor: 'pointer',
-                      fontFamily: FONT,
+                      textDecoration: 'none', cursor: 'pointer', fontFamily: FONT,
                     }}
                   >
                     🔗 {action.label}
@@ -227,10 +219,9 @@ const ChecklistItem = ({ item, answer = {}, onAnswerChange, expanded, onToggle, 
                     style={{
                       display: 'inline-flex', alignItems: 'center', gap: 4,
                       height: 30, padding: '0 14px',
-                      borderRadius: 6, border: '1px solid #D0D7DE',
-                      background: '#F6F8FA', color: '#57606A',
-                      fontSize: 12, fontWeight: 600,
-                      fontFamily: FONT,
+                      borderRadius: 6, border: '1px solid #DDD8D0',
+                      background: '#F2EEE9', color: '#7A7470',
+                      fontSize: 12, fontWeight: 600, fontFamily: FONT,
                     }}
                   >
                     🔗 {action.label}
@@ -240,41 +231,27 @@ const ChecklistItem = ({ item, answer = {}, onAnswerChange, expanded, onToggle, 
             </div>
           )}
 
-          {/* investment_review_checklist (C01_12 ICT 투자심의 조건 표) */}
+          {/* investment_review_checklist */}
           {item.investment_review_checklist && (() => {
             const irc = item.investment_review_checklist;
             const sections = [
-              { key: '심의_대상',   label: '심의 대상',    color: '#D1242F', bg: '#FFEBE6' },
-              { key: '서면심의_대상', label: '서면심의 대상', color: '#CF6C00', bg: '#FFF8C5' },
-              { key: '심의_미대상', label: '심의 미대상',   color: '#1A7F37', bg: '#DAFBE1' },
+              { key: '심의_대상',    label: '심의 대상',    color: '#9A2A1C', bg: 'rgba(196,75,61,0.08)',  border: 'rgba(196,75,61,0.2)' },
+              { key: '서면심의_대상', label: '서면심의 대상', color: '#7A5500', bg: 'rgba(168,120,10,0.08)', border: 'rgba(168,120,10,0.2)' },
+              { key: '심의_미대상',  label: '심의 미대상',   color: '#1E5E47', bg: 'rgba(61,139,110,0.08)', border: 'rgba(61,139,110,0.2)' },
             ];
             return (
-              <div style={{
-                border: '1px solid #D0D7DE', borderRadius: 6,
-                overflow: 'hidden', marginBottom: 16, fontSize: 12,
-              }}>
-                {sections.map(({ key, label, color, bg }) =>
+              <div style={{ border: '1px solid #DDD8D0', borderRadius: 8, overflow: 'hidden', marginBottom: 16, fontSize: 12 }}>
+                {sections.map(({ key, label, color, bg, border }) =>
                   irc[key] ? (
                     <div key={key}>
-                      <div style={{
-                        background: bg, color, fontWeight: 700,
-                        padding: '6px 12px', fontSize: 11,
-                        borderBottom: '1px solid #D0D7DE',
-                      }}>
+                      <div style={{ background: bg, color, fontWeight: 700, padding: '6px 12px', fontSize: 11, borderBottom: `1px solid ${border}` }}>
                         {label}
                       </div>
                       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                         <tbody>
                           {irc[key].map((row, idx) => (
-                            <tr
-                              key={row.id}
-                              style={{ borderBottom: idx < irc[key].length - 1 ? '1px solid #F0F2F4' : 'none' }}
-                            >
-                              <td style={{
-                                padding: '6px 12px', color: '#24292F', lineHeight: 1.5,
-                              }}>
-                                {row.label}
-                              </td>
+                            <tr key={row.id} style={{ borderBottom: idx < irc[key].length - 1 ? '1px solid #F2EEE9' : 'none' }}>
+                              <td style={{ padding: '6px 12px', color: '#3D3935', lineHeight: 1.5 }}>{row.label}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -283,15 +260,10 @@ const ChecklistItem = ({ item, answer = {}, onAnswerChange, expanded, onToggle, 
                   ) : null
                 )}
                 {irc['전사심의_기준'] && (
-                  <div style={{
-                    background: '#F6F8FA', borderTop: '1px solid #D0D7DE',
-                    padding: '6px 12px', color: '#57606A', fontSize: 11,
-                  }}>
-                    <strong>전사심의 기준</strong>{'  '}
+                  <div style={{ background: '#F2EEE9', borderTop: '1px solid #DDD8D0', padding: '6px 12px', color: '#7A7470', fontSize: 11 }}>
+                    <strong style={{ color: '#3D3935' }}>전사심의 기준</strong>{'  '}
                     {Object.entries(irc['전사심의_기준']).map(([company, criterion]) => (
-                      <span key={company} style={{ marginRight: 12 }}>
-                        {company}: {criterion}
-                      </span>
+                      <span key={company} style={{ marginRight: 12 }}>{company}: {criterion}</span>
                     ))}
                   </div>
                 )}
@@ -299,7 +271,7 @@ const ChecklistItem = ({ item, answer = {}, onAnswerChange, expanded, onToggle, 
             );
           })()}
 
-          {/* Sub-questions (always before Y/N) */}
+          {/* Sub-questions */}
           {hasSubQuestions && (
             <div style={{ marginBottom: 14 }}>
               <SubQuestionsRenderer
@@ -314,35 +286,26 @@ const ChecklistItem = ({ item, answer = {}, onAnswerChange, expanded, onToggle, 
           <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
             {[
               { val: 'yes', label: '예 (Y)' },
-              { val: 'no', label: '아니오 (N)' },
+              { val: 'no',  label: '아니오 (N)' },
             ].map(({ val, label }) => {
               const isSelected = mainVal === val;
               const isYes = val === 'yes';
-              const selColor = isYes
-                ? (noIsPositive ? '#D1242F' : '#1A7F37')
-                : (noIsPositive ? '#1A7F37' : '#D1242F');
-              const selBorder = isYes
-                ? (noIsPositive ? '#FFABA8' : '#82E0A8')
-                : (noIsPositive ? '#82E0A8' : '#FFABA8');
-              const selBg = isYes
-                ? (noIsPositive ? '#FFEBE6' : '#DAFBE1')
-                : (noIsPositive ? '#DAFBE1' : '#FFEBE6');
+              const selColor  = isYes ? (noIsPositive ? '#9A2A1C' : '#1E5E47') : (noIsPositive ? '#1E5E47' : '#9A2A1C');
+              const selBorder = isYes ? (noIsPositive ? 'rgba(196,75,61,0.4)' : 'rgba(61,139,110,0.4)') : (noIsPositive ? 'rgba(61,139,110,0.4)' : 'rgba(196,75,61,0.4)');
+              const selBg     = isYes ? (noIsPositive ? 'rgba(196,75,61,0.08)' : 'rgba(61,139,110,0.08)') : (noIsPositive ? 'rgba(61,139,110,0.08)' : 'rgba(196,75,61,0.08)');
 
               return (
                 <button
                   key={val}
                   onClick={() => handleMain(val)}
                   style={{
-                    height: 32, padding: '0 16px',
-                    borderRadius: 6,
-                    border: `1px solid ${isSelected ? selBorder : '#D0D7DE'}`,
-                    background: isSelected ? selBg : '#FFFFFF',
-                    color: isSelected ? selColor : '#24292F',
-                    fontWeight: isSelected ? 600 : 400,
-                    fontSize: 13,
-                    cursor: 'pointer',
-                    transition: 'all 150ms ease-out',
-                    fontFamily: FONT,
+                    height: 32, padding: '0 16px', borderRadius: 6,
+                    border: `1px solid ${isSelected ? selBorder : '#DDD8D0'}`,
+                    background: isSelected ? selBg : '#F2EEE9',
+                    color: isSelected ? selColor : '#3D3935',
+                    fontWeight: isSelected ? 700 : 400,
+                    fontSize: 13, cursor: 'pointer',
+                    transition: 'all 150ms ease-out', fontFamily: FONT,
                   }}
                 >
                   {label}
@@ -351,22 +314,22 @@ const ChecklistItem = ({ item, answer = {}, onAnswerChange, expanded, onToggle, 
             })}
           </div>
 
-          {/* when_yes_message (info only) */}
+          {/* when_yes_message */}
           {mainVal === 'yes' && item.when_yes_message && (
             <div style={{ marginBottom: 12 }}>
               <AlertBox type="info">{item.when_yes_message}</AlertBox>
             </div>
           )}
 
-          {/* Conditional fields (when_yes with input) */}
+          {/* Conditional fields */}
           {mainVal === 'yes' && hasWhenYesContent && item.when_yes && item.when_yes.length > 0 && (
             <div style={{
-              background: '#F6F8FA', border: '1px solid #D0D7DE',
-              borderRadius: 6, padding: '12px 16px', marginBottom: 12,
+              background: '#F2EEE9', border: '1px solid #DDD8D0',
+              borderRadius: 8, padding: '12px 16px', marginBottom: 12,
             }}>
               <div style={{
-                fontSize: 10, fontWeight: 600, color: '#57606A',
-                marginBottom: 10, paddingBottom: 8, borderBottom: '1px solid #D0D7DE',
+                fontSize: 10, fontWeight: 700, color: '#7A7470',
+                marginBottom: 10, paddingBottom: 8, borderBottom: '1px solid #DDD8D0',
                 textTransform: 'uppercase', letterSpacing: 0.5,
               }}>
                 추가 정보 입력
@@ -385,17 +348,13 @@ const ChecklistItem = ({ item, answer = {}, onAnswerChange, expanded, onToggle, 
           {/* when_no message */}
           {mainVal === 'no' && item.when_no && (
             <div style={{ marginBottom: 12 }}>
-              <AlertBox type={noIsPositive ? 'success' : 'warning'}>
-                {item.when_no}
-              </AlertBox>
+              <AlertBox type={noIsPositive ? 'success' : 'warning'}>{item.when_no}</AlertBox>
             </div>
           )}
 
-          {/* Required & unanswered warning */}
+          {/* Required unanswered */}
           {isRequiredUnanswered && (
-            <AlertBox type="warning">
-              이 항목은 필수입니다. 위에서 예 / 아니오를 선택해 주세요.
-            </AlertBox>
+            <AlertBox type="warning">이 항목은 필수입니다. 위에서 예 / 아니오를 선택해 주세요.</AlertBox>
           )}
         </div>
       )}

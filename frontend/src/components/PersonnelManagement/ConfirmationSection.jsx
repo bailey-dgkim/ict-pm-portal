@@ -1,18 +1,5 @@
 import React from 'react';
 
-/**
- * Y/N 확인 질문 컴포넌트.
- * Props:
- *   question: string
- *   description?: string
- *   value: boolean | null
- *   onChange: (bool) => void
- *   yesLabel?: string
- *   noLabel?: string
- *   noBlocked?: boolean  - N 선택 불가
- *   noBlockedMessage?: string
- *   icon?: string
- */
 const ConfirmationSection = ({
   question,
   description,
@@ -22,33 +9,36 @@ const ConfirmationSection = ({
   noLabel = '아니오 (N)',
   noBlocked = false,
   noBlockedMessage = 'N은 선택할 수 없습니다. 해당 절차를 먼저 완료해주세요.',
-  icon = '❓',
+  icon = '?',
 }) => {
   return (
-    <div className="bg-white border border-gray-200 rounded-md p-6 max-w-xl mx-auto">
+    <div style={{
+      background: '#F2EEE9', border: '1px solid #DDD8D0', borderRadius: 8,
+      padding: 24, maxWidth: 480, margin: '0 auto',
+    }}>
       {/* 질문 */}
-      <div className="text-center mb-6">
-        <div className="text-5xl mb-3">{icon}</div>
-        <h2 className="text-base font-bold text-gray-800 mb-2">{question}</h2>
+      <div style={{ textAlign: 'center', marginBottom: 24 }}>
+        <div style={{ fontSize: 36, marginBottom: 12 }}>{icon}</div>
+        <h2 style={{ fontSize: 15, fontWeight: 700, color: '#1A1716', marginBottom: 8, margin: '0 0 8px' }}>{question}</h2>
         {description && (
-          <p className="text-sm text-gray-500">{description}</p>
+          <p style={{ fontSize: 13, color: '#9B938C', margin: 0, lineHeight: 1.6 }}>{description}</p>
         )}
       </div>
 
       {/* Y/N 버튼 */}
-      <div className="flex gap-4">
+      <div style={{ display: 'flex', gap: 12 }}>
         {/* Y 버튼 */}
         <button
           onClick={() => onChange && onChange(true)}
-          className="flex-1 py-4 rounded-lg border-2 transition-all text-center"
           style={{
-            backgroundColor: value === true ? '#2ECC71' : 'white',
-            borderColor: value === true ? '#27AE60' : '#DDD',
-            color: value === true ? 'white' : '#555',
+            flex: 1, padding: '16px 12px', borderRadius: 8, border: '2px solid',
+            cursor: 'pointer', textAlign: 'center', transition: 'all 0.15s',
+            backgroundColor: value === true ? '#111009' : '#FAF8F5',
+            borderColor: value === true ? '#111009' : '#DDD8D0',
+            color: value === true ? 'white' : '#3D3935',
           }}
         >
-          <div className="text-2xl mb-1">✅</div>
-          <div className="font-bold text-sm">{yesLabel}</div>
+          <div style={{ fontSize: 13, fontWeight: 700 }}>{yesLabel}</div>
         </button>
 
         {/* N 버튼 */}
@@ -58,35 +48,46 @@ const ConfirmationSection = ({
             onChange && onChange(false);
           }}
           disabled={noBlocked}
-          className="flex-1 py-4 rounded-lg border-2 transition-all text-center"
           style={{
-            backgroundColor: value === false ? '#E74C3C' : noBlocked ? '#F8F8F8' : 'white',
-            borderColor: value === false ? '#C0392B' : noBlocked ? '#EEE' : '#DDD',
-            color: value === false ? 'white' : noBlocked ? '#CCC' : '#555',
-            cursor: noBlocked ? 'not-allowed' : 'pointer',
+            flex: 1, padding: '16px 12px', borderRadius: 8, border: '2px solid',
+            cursor: noBlocked ? 'not-allowed' : 'pointer', textAlign: 'center', transition: 'all 0.15s',
+            backgroundColor: value === false ? '#7A7470' : noBlocked ? '#EDE8E2' : '#FAF8F5',
+            borderColor: value === false ? '#7A7470' : noBlocked ? '#DDD8D0' : '#DDD8D0',
+            color: value === false ? 'white' : noBlocked ? '#C4BAB0' : '#3D3935',
           }}
         >
-          <div className="text-2xl mb-1">{noBlocked ? '🚫' : '❌'}</div>
-          <div className="font-bold text-sm">{noLabel}</div>
+          <div style={{ fontSize: 13, fontWeight: 700 }}>{noLabel}</div>
         </button>
       </div>
 
       {/* N 선택 차단 메시지 */}
       {noBlocked && (
-        <div className="mt-4 text-xs text-orange-700 bg-orange-50 border border-orange-200 rounded p-3">
-          🚫 {noBlockedMessage}
+        <div style={{
+          marginTop: 12, fontSize: 12, color: '#A8780A',
+          background: 'rgba(168,120,10,0.08)', border: '1px solid rgba(168,120,10,0.25)',
+          borderRadius: 6, padding: '8px 12px',
+        }}>
+          {noBlockedMessage}
         </div>
       )}
 
       {/* 선택 결과 */}
       {value === true && (
-        <div className="mt-4 text-sm text-green-700 bg-green-50 border border-green-200 rounded p-3 text-center font-bold">
-          ✅ 확인되었습니다. "다음" 버튼을 눌러 진행하세요.
+        <div style={{
+          marginTop: 12, fontSize: 13, color: '#3D8B6E',
+          background: 'rgba(61,139,110,0.08)', border: '1px solid rgba(61,139,110,0.25)',
+          borderRadius: 6, padding: '10px 14px', textAlign: 'center', fontWeight: 600,
+        }}>
+          확인되었습니다. "다음" 버튼을 눌러 진행하세요.
         </div>
       )}
       {value === false && !noBlocked && (
-        <div className="mt-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded p-3 text-center">
-          ❌ 해당 절차를 먼저 완료한 후 다시 시도해주세요.
+        <div style={{
+          marginTop: 12, fontSize: 13, color: '#C44B3D',
+          background: 'rgba(196,75,61,0.08)', border: '1px solid rgba(196,75,61,0.25)',
+          borderRadius: 6, padding: '10px 14px', textAlign: 'center',
+        }}>
+          해당 절차를 먼저 완료한 후 다시 시도해주세요.
         </div>
       )}
     </div>

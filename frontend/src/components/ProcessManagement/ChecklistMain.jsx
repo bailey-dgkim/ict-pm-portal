@@ -4,7 +4,7 @@ import ChecklistProgress from './ChecklistProgress';
 import ChecklistTabs from './ChecklistTabs';
 import ChecklistItem from './ChecklistItem';
 
-const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif';
+const FONT = "'Inter', -apple-system, sans-serif";
 
 const ChecklistMain = ({ projectId, projectName }) => {
   const [items, setItems] = useState([]);
@@ -15,8 +15,10 @@ const ChecklistMain = ({ projectId, projectName }) => {
   const [expandedId, setExpandedId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [savedToast, setSavedToast] = useState(false);
   const saveQueueRef = useRef({});
   const saveTimerRef = useRef(null);
+  const toastTimerRef = useRef(null);
 
   const loadChecklist = useCallback(async () => {
     if (!projectId) return;
@@ -36,7 +38,6 @@ const ChecklistMain = ({ projectId, projectName }) => {
 
   useEffect(() => { loadChecklist(); }, [loadChecklist]);
 
-  // When category changes, expand the first unanswered item
   useEffect(() => {
     if (items.length === 0) return;
     const catItems = items.filter(i => i.category === activeCategory);
@@ -87,8 +88,8 @@ const ChecklistMain = ({ projectId, projectName }) => {
 
   if (loading) {
     return (
-      <div style={{ textAlign: 'center', padding: '60px 0', color: '#57606A', fontFamily: FONT }}>
-        <div className="spinner" style={{ margin: '0 auto 12px', borderTopColor: '#0969DA' }} />
+      <div style={{ textAlign: 'center', padding: '60px 0', color: '#7A7470', fontFamily: FONT }}>
+        <div className="spinner" style={{ margin: '0 auto 12px' }} />
         <div style={{ fontSize: 13 }}>체크리스트 로딩 중...</div>
       </div>
     );
@@ -98,76 +99,88 @@ const ChecklistMain = ({ projectId, projectName }) => {
     <div style={{ fontFamily: FONT }}>
       {/* Project header */}
       <div style={{
-        marginBottom: 20,
+        marginBottom: 12,
         padding: '12px 16px',
-        background: '#FFFFFF',
-        border: '1px solid #D0D7DE',
-        borderRadius: 6,
+        background: '#F2EEE9',
+        border: '1px solid #DDD8D0',
+        borderRadius: 10,
         display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+        boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
       }}>
         <div>
-          <div style={{ fontWeight: 600, fontSize: 15, color: '#24292F' }}>{projectName}</div>
-          <div style={{ fontSize: 12, color: '#57606A', marginTop: 3 }}>
+          <div style={{ fontWeight: 700, fontSize: 15, color: '#111009' }}>{projectName}</div>
+          <div style={{ fontSize: 12, color: '#7A7470', marginTop: 2 }}>
             전체 {totalAnswered}/{items.length} 항목 답변 완료
-            {saving && (
-              <span style={{ marginLeft: 10, color: '#6E7681', fontWeight: 500 }}>저장 중...</span>
-            )}
+            {saving && <span style={{ marginLeft: 10, color: '#C8C2BA' }}>저장 중...</span>}
           </div>
         </div>
-        <button
-          onClick={loadChecklist}
-          style={{
-            padding: '5px 12px', fontSize: 12, borderRadius: 6,
-            border: '1px solid #D0D7DE', background: '#F6F8FA',
-            color: '#24292F', cursor: 'pointer', fontWeight: 500,
-            fontFamily: FONT,
-          }}
-        >
-          새로고침
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {savedToast && (
+            <span style={{ fontSize: 11, color: '#3D8B6E', fontWeight: 600, transition: 'opacity 0.3s' }}>
+              저장됨
+            </span>
+          )}
+          <button
+            onClick={async () => {
+              await flushSaveQueue();
+              setSavedToast(true);
+              if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+              toastTimerRef.current = setTimeout(() => setSavedToast(false), 2000);
+            }}
+            disabled={saving}
+            className="btn-secondary"
+            style={{ padding: '5px 12px', fontSize: 12 }}
+          >
+            임시저장
+          </button>
+          <button onClick={loadChecklist} className="btn-secondary" style={{ padding: '5px 12px', fontSize: 12 }}>
+            새로고침
+          </button>
+        </div>
       </div>
 
+      {/* ── Progress bar at top (full width) ── */}
+      <ChecklistProgress progress={progress} />
+
+      {/* ── Two-column layout: tabs left, items right ── */}
       <div style={{ display: 'grid', gridTemplateColumns: '188px 1fr', gap: 16, alignItems: 'start' }}>
-        {/* Left: Progress + Tabs */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <ChecklistProgress progress={progress} />
-          <ChecklistTabs
-            categories={categories}
-            activeCategory={activeCategory}
-            onCategoryChange={setActiveCategory}
-            progress={progress}
-          />
-        </div>
+        {/* Left: Category tabs only */}
+        <ChecklistTabs
+          categories={categories}
+          activeCategory={activeCategory}
+          onCategoryChange={setActiveCategory}
+          progress={progress}
+        />
 
         {/* Right: Items */}
         <div>
           {/* Category header */}
           {categories[activeCategory] && (
             <div style={{
-              marginBottom: 16,
+              marginBottom: 12,
               padding: '11px 16px',
-              background: '#F6F8FA',
-              border: '1px solid #D0D7DE',
-              borderRadius: 6,
+              background: '#F2EEE9',
+              border: '1px solid #DDD8D0',
+              borderRadius: 8,
               display: 'flex', alignItems: 'center', gap: 10,
+              boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
             }}>
               <span style={{ fontSize: 18 }}>{categories[activeCategory].icon}</span>
               <div style={{ flex: 1 }}>
-                <div style={{ fontWeight: 600, fontSize: 14, color: '#24292F' }}>
+                <div style={{ fontWeight: 700, fontSize: 14, color: '#111009' }}>
                   {categories[activeCategory].label}
                 </div>
-                <div style={{ fontSize: 11, color: '#57606A', marginTop: 1 }}>
+                <div style={{ fontSize: 11, color: '#7A7470', marginTop: 1 }}>
                   전체 {filteredItems.length}개 · 답변 완료 {catAnsweredCount}개
                 </div>
               </div>
               {catRequiredCount > 0 && (
                 <span style={{
-                  padding: '2px 8px',
-                  borderRadius: 20,
-                  border: `1px solid ${reqAllDone ? '#82E0A8' : '#D4A72C'}`,
-                  background: reqAllDone ? '#DAFBE1' : '#FFF8C5',
-                  color: reqAllDone ? '#1A7F37' : '#7D4E00',
-                  fontSize: 11, fontWeight: 600, flexShrink: 0, whiteSpace: 'nowrap',
+                  padding: '2px 8px', borderRadius: 20,
+                  border: `1px solid ${reqAllDone ? 'rgba(61,139,110,0.4)' : 'rgba(168,120,10,0.4)'}`,
+                  background: reqAllDone ? 'rgba(61,139,110,0.1)' : 'rgba(168,120,10,0.1)',
+                  color: reqAllDone ? '#3D8B6E' : '#A8780A',
+                  fontSize: 11, fontWeight: 700, flexShrink: 0, whiteSpace: 'nowrap',
                 }}>
                   필수 {catRequiredAnsweredCount}/{catRequiredCount}
                 </span>
@@ -177,9 +190,8 @@ const ChecklistMain = ({ projectId, projectName }) => {
 
           {filteredItems.length === 0 ? (
             <div style={{
-              textAlign: 'center', padding: '40px 0', color: '#57606A',
-              background: '#FFFFFF', border: '1px solid #D0D7DE', borderRadius: 6,
-              fontFamily: FONT,
+              textAlign: 'center', padding: '40px 0', color: '#7A7470',
+              background: '#F2EEE9', border: '1px solid #DDD8D0', borderRadius: 8,
             }}>
               항목이 없습니다.
             </div>

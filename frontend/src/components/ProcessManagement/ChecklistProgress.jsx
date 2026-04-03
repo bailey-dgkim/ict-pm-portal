@@ -1,102 +1,93 @@
 import React from 'react';
 
-const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif';
+const FONT = "'Inter', -apple-system, sans-serif";
 const CATEGORY_ORDER = ['착수전', '착수', '분석설계', '개발중', '오픈전', '오픈후', '상시'];
 
+/**
+ * Horizontal progress bar displayed at the top of the checklist.
+ * Left: overall % + bar. Right: 7-category mini dots.
+ */
 const ChecklistProgress = ({ progress }) => {
   if (!progress) return null;
   const overall = progress.overall || 0;
-  const categories = progress.categories || {};
+  const cats = progress.categories || {};
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontFamily: FONT }}>
-      {/* Overall progress card */}
-      <div style={{
-        background: '#FFFFFF',
-        border: '1px solid #D0D7DE',
-        borderRadius: 6,
-        padding: '14px 16px',
-      }}>
+    <div style={{
+      background: '#F2EEE9',
+      border: '1px solid #DDD8D0',
+      borderRadius: 10,
+      padding: '14px 20px',
+      display: 'flex', alignItems: 'center', gap: 28,
+      fontFamily: FONT,
+      boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
+      marginBottom: 16,
+    }}>
+      {/* Left: overall */}
+      <div style={{ flexShrink: 0, minWidth: 120 }}>
         <div style={{
-          display: 'flex', justifyContent: 'space-between',
-          alignItems: 'baseline', marginBottom: 8,
+          display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
+          marginBottom: 6,
         }}>
-          <div style={{
-            fontSize: 10, fontWeight: 600, color: '#57606A',
-            textTransform: 'uppercase', letterSpacing: 0.5,
-          }}>
+          <span style={{ fontSize: 11, fontWeight: 600, color: '#7A7470', textTransform: 'uppercase', letterSpacing: 0.5 }}>
             전체 진행률
-          </div>
-          <div style={{ fontSize: 20, fontWeight: 700, color: '#24292F', lineHeight: 1 }}>
+          </span>
+          <span style={{
+            fontSize: 18, fontWeight: 700,
+            color: overall === 100 ? '#3D8B6E' : '#111009',
+            lineHeight: 1,
+          }}>
             {overall}%
-          </div>
+          </span>
         </div>
-        <div style={{
-          height: 6, background: '#F6F8FA', borderRadius: 3,
-          overflow: 'hidden', border: '1px solid #D0D7DE',
-        }}>
+        <div style={{ height: 6, background: '#EDE8E2', borderRadius: 3, overflow: 'hidden' }}>
           <div style={{
-            height: '100%', width: `${overall}%`,
-            background: overall === 100 ? '#1A7F37' : '#0969DA',
-            borderRadius: 3, transition: 'width 0.5s ease',
+            height: '100%',
+            width: `${overall}%`,
+            background: overall === 100 ? '#3D8B6E' : '#D4613E',
+            borderRadius: 3,
+            transition: 'width 0.5s ease',
           }} />
         </div>
         {overall === 100 && (
-          <div style={{ marginTop: 8, fontSize: 11, color: '#1A7F37', fontWeight: 600 }}>
+          <div style={{ marginTop: 5, fontSize: 11, color: '#3D8B6E', fontWeight: 600 }}>
             ✓ 모든 항목 완료
           </div>
         )}
       </div>
 
-      {/* Per-category breakdown */}
-      <div style={{
-        background: '#FFFFFF',
-        border: '1px solid #D0D7DE',
-        borderRadius: 6,
-        padding: '12px 14px',
-      }}>
-        <div style={{
-          fontSize: 10, fontWeight: 600, color: '#57606A',
-          marginBottom: 10, textTransform: 'uppercase', letterSpacing: 0.5,
-        }}>
-          카테고리별
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
-          {CATEGORY_ORDER.map(catKey => {
-            const cat = categories[catKey];
-            if (!cat) return null;
-            const isDone = cat.progress === 100;
-            return (
-              <div key={catKey}>
-                <div style={{
-                  display: 'flex', justifyContent: 'space-between',
-                  alignItems: 'center', marginBottom: 4,
+      {/* Divider */}
+      <div style={{ width: 1, height: 40, background: '#DDD8D0', flexShrink: 0 }} />
+
+      {/* Right: per-category mini bars */}
+      <div style={{ display: 'flex', gap: 14, flex: 1, flexWrap: 'wrap', alignItems: 'center' }}>
+        {CATEGORY_ORDER.map(catKey => {
+          const cat = cats[catKey];
+          if (!cat) return null;
+          const prog = cat.progress || 0;
+          const isDone = prog === 100;
+          return (
+            <div key={catKey} style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 52 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: 10, color: '#3D3935' }}>{cat.icon} {cat.label}</span>
+                <span style={{
+                  fontSize: 10, fontWeight: 700,
+                  color: isDone ? '#3D8B6E' : '#7A7470',
+                  marginLeft: 4,
                 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                    <span style={{ fontSize: 11 }}>{cat.icon}</span>
-                    <span style={{ fontSize: 11, color: '#24292F' }}>{cat.label}</span>
-                  </div>
-                  <span style={{
-                    fontSize: 10, fontWeight: 600,
-                    color: isDone ? '#1A7F37' : '#6E7681',
-                  }}>
-                    {isDone ? '✓' : `${cat.progress}%`}
-                  </span>
-                </div>
-                <div style={{
-                  height: 4, background: '#F6F8FA', borderRadius: 2,
-                  overflow: 'hidden', border: '1px solid #D0D7DE',
-                }}>
-                  <div style={{
-                    height: '100%', width: `${cat.progress}%`,
-                    background: isDone ? '#1A7F37' : '#0969DA',
-                    borderRadius: 2, transition: 'width 0.4s ease',
-                  }} />
-                </div>
+                  {isDone ? '✓' : `${prog}%`}
+                </span>
               </div>
-            );
-          })}
-        </div>
+              <div style={{ height: 3, background: '#EDE8E2', borderRadius: 2, overflow: 'hidden' }}>
+                <div style={{
+                  height: '100%', width: `${prog}%`,
+                  background: isDone ? '#3D8B6E' : '#D4613E',
+                  borderRadius: 2, transition: 'width 0.4s ease',
+                }} />
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
